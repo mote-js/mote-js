@@ -1,0 +1,12 @@
+{
+  // Типизация тестов: сборка (`tsconfig.json`) трогает только `src`, а редактору и
+  // проверке типов файлы `tests/**` нужны с теми же опциями базы.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false
+  },
+  "include": ["tests"]
+}

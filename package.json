@@ -1,0 +1,20 @@
+{
+  "name": "mote-js",
+  "private": true,
+  "description": "Mote JS workspace container. Not published: version, license and the rest live in the packages under packages/*.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

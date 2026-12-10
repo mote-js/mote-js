@@ -1,0 +1,50 @@
+{
+  "name": "@mote-js/core",
+  "version": "0.1.0",
+  "description": "Lightweight web framework: signals, an isomorphic renderer, file-based routing, SSR/SSG on Vite.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Andrey Efimov",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mote-js/mote-js.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/mote-js/mote-js/issues"
+  },
+  "homepage": "https://github.com/mote-js/mote-js#readme",
+  "keywords": [
+    "framework",
+    "signals",
+    "reactivity",
+    "ssr",
+    "vite"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "vitest run"
+  }
+}

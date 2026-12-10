@@ -1,0 +1,9 @@
+{
+  "name": "@mote-js/tooling",
+  "private": true,
+  "description": "Repository-internal tooling: linters, formatters, publish and documentation generation scripts.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  }
+}
