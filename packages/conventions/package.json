@@ -1,0 +1,65 @@
+{
+  "bin": {
+    "conventions": "./build/cli.js"
+  },
+  "bugs": {
+    "url": "https://github.com/mote-js/mote-js/issues"
+  },
+  "dependencies": {
+    "@mote-js/eslint-plugin": "0.2.0",
+    "@mote-js/stylelint-plugin": "0.2.0",
+    "markdownlint-cli2": "0.24.2"
+  },
+  "description": "Shared lint configs, CLI, and agent rules for conventions toolchain.",
+  "exports": {
+    "./agents/RULES.md": "./agents/RULES.md",
+    "./biome": "./config/biome.base.json",
+    "./eslint": "./build/eslint/index.js",
+    "./markdownlint": "./markdownlint.jsonc",
+    "./package.json": "./package.json",
+    "./postcss": "./build/postcss/index.js",
+    "./stylelint": "./build/stylelint/index.js"
+  },
+  "files": [
+    "agents",
+    "build",
+    "CHANGELOG.md",
+    "config",
+    "LICENSE",
+    "markdownlint.jsonc",
+    "README.md"
+  ],
+  "homepage": "https://github.com/mote-js/mote-js#readme",
+  "license": "MIT",
+  "name": "@mote-js/conventions",
+  "peerDependencies": {
+    "@biomejs/biome": ">=2.0.0 <3",
+    "@eslint/js": "^10.0.0",
+    "@eslint/markdown": "^8.0.0",
+    "@mote-js/eslint-plugin": "*",
+    "eslint": ">=10.14.0 <11.0.0",
+    "eslint-plugin-jsdoc": "^65.0.0",
+    "eslint-plugin-perfectionist": "^5.0.0",
+    "eslint-plugin-unicorn": "^79.0.0",
+    "eslint-plugin-unused-imports": "^4.0.0",
+    "globals": "^17.0.0",
+    "stylelint": "^18.0.0",
+    "typescript-eslint": "^8.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "directory": "packages/conventions",
+    "type": "git",
+    "url": "git+https://github.com/mote-js/mote-js.git"
+  },
+  "scripts": {
+    "build": "node ./bin/build.js",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "type": "module",
+  "version": "0.2.0"
+}

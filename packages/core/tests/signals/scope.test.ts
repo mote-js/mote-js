@@ -1,13 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createScope, effect, isMoteError, onCleanup, signal } from '../../src/signals/index.js';
+
+import { isMoteError } from '../../src/err-code/index.js';
+import { createScope, effect, onCleanup, signal } from '../../src/signals/index.js';
 
 describe('scope', () => {
   it('dispose снимает эффекты, созданные в run', () => {
     const count = signal(0);
-    const runs = vi.fn();
+    const runs = vi.fn<(...args: unknown[]) => void>();
     const scope = createScope();
 
-    scope.run(() => effect(() => runs(count.get())));
+    scope.run(() =>
+      effect(() => {
+        runs(count.get());
+      }),
+    );
     count.set(1);
     expect(runs).toHaveBeenCalledTimes(2);
 
@@ -33,12 +39,16 @@ describe('scope', () => {
 
   it('dispose родителя доходит до внуков', () => {
     const count = signal(0);
-    const runs = vi.fn();
+    const runs = vi.fn<(...args: unknown[]) => void>();
     const outer = createScope();
 
     outer.run(() => {
       const inner = createScope();
-      inner.run(() => effect(() => runs(count.get())));
+      inner.run(() =>
+        effect(() => {
+          runs(count.get());
+        }),
+      );
     });
 
     count.set(1);
@@ -62,7 +72,7 @@ describe('scope', () => {
   it('onDispose после dispose выполняется сразу, а не теряется', () => {
     const scope = createScope();
     scope.dispose();
-    const fn = vi.fn();
+    const fn = vi.fn<(...args: unknown[]) => void>();
     scope.onDispose(fn);
     expect(fn).toHaveBeenCalledTimes(1);
   });
@@ -83,7 +93,9 @@ describe('scope', () => {
   });
 
   it('onCleanup вне вычисления и вне scope — ошибка', () => {
-    expect(() => onCleanup(() => {})).toThrowError(/E_NO_OWNER/);
+    expect(() => {
+      onCleanup(() => {});
+    }).toThrow(/E_NO_OWNER/);
   });
 
   it('dispose идемпотентен и отсоединяет от родителя', () => {

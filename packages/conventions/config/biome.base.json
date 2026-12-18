@@ -1,0 +1,91 @@
+{
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": {
+          "level": "on",
+          "options": {
+            "groups": [
+              {
+                "source": [":BUN:", ":NODE:", ":PACKAGE_WITH_PROTOCOL:", ":PACKAGE:"],
+                "type": false
+              },
+              ":BLANK_LINE:",
+              {
+                "source": [":ALIAS:", ":PATH:"],
+                "type": false
+              },
+              ":BLANK_LINE:",
+              { "type": true }
+            ]
+          }
+        },
+        "useSortedKeys": "on"
+      }
+    },
+    "enabled": true
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": ["**", "!build", "!packages/**/build", "!site/build", "!node_modules", "!tmp"]
+  },
+  "formatter": {
+    "enabled": true,
+    "lineWidth": 120,
+    "useEditorconfig": true
+  },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": {
+      "enabled": true
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "json": {
+    "formatter": {
+      "enabled": true
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "a11y": "off",
+      "complexity": "off",
+      "correctness": "off",
+      "nursery": "off",
+      "performance": "off",
+      "security": "off",
+      "style": {
+        "recommended": false,
+        "useExportsLast": "off"
+      },
+      "suspicious": "off"
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "overrides": [
+    {
+      "assist": {
+        "actions": {
+          "source": {
+            "useSortedKeys": "off"
+          }
+        }
+      },
+      "includes": ["postcss.config.js"]
+    }
+  ],
+  "vcs": {
+    "clientKind": "git",
+    "enabled": true,
+    "useIgnoreFile": true
+  }
+}

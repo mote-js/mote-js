@@ -1,0 +1,39 @@
+<h1>Рецепты в базе</h1>
+
+<p class="tools">
+  <a href="/admin/new" m-link>Новый рецепт</a>
+  <span>{data?.rows.length ?? 0} записей</span>
+</p>
+
+<p class="note" m-if="data?.note">{data.note}</p>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>Название</th>
+      <th>Адрес</th>
+      <th>Минут</th>
+      <th>Теги</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr m-for="one of data?.rows ?? []" m-key="one.slug">
+      <td><a href="/admin/recipes/{one.slug}" m-link>{one.title}</a></td>
+      <td><code>{one.slug}</code></td>
+      <td>{one.minutes}</td>
+      <td>{one.tags.join(', ')}</td>
+      <td class="table__actions">
+        <form method="post" action="/admin" onsubmit="drop">
+          <input type="hidden" name="_delete" value="{one.slug}">
+          <button type="submit" data-kind="danger">Удалить</button>
+        </form>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<p class="empty" m-if="data && data.rows.length === 0">
+  В базе ничего нет. <a href="/admin/new" m-link>Добавьте первый рецепт</a> — или удалите папку
+  <code>data/</code>, и при следующем запуске встанет сид.
+</p>

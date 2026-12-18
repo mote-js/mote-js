@@ -1,0 +1,29 @@
+<section class="hero">
+  <h1>{data?.heading}</h1>
+  <p class="lead">{data?.lead}</p>
+  <p class="tools">
+    <a href="/recipes" m-link>Все рецепты</a>
+    <span m-if="data">{data.total} — столько на полке</span>
+  </p>
+</section>
+
+<h2>Недавно добавленные</h2>
+<ul class="cards">
+  <recipe-card
+    m-for="one of data?.latest ?? []"
+    m-key="one.slug"
+    level="{3}"
+    slug="{one.slug}"
+    title="{one.title}"
+    description="{one.description}"
+    minutes="{one.minutes}"
+    difficulty="{one.difficulty}"
+  ></recipe-card>
+</ul>
+
+<h2>Теги</h2>
+<ul class="tags">
+  <li m-for="one of data?.tags ?? []" m-key="one.name">
+    <a href="/recipes?tag={one.name}" m-link>{one.name} · {one.total}</a>
+  </li>
+</ul>

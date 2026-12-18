@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Одна живая сборка на ветку: новый пуш в тот же ref отменяет предыдущий прогон.
+concurrency:
+  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+
+jobs:
+  gate:
+    name: Lint, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          cache: npm
+          node-version: "24"
+
+      - name: Install
+        run: npm ci
+
+      # На чистом checkout `build/` и `dist/` в тулкит-пакетах отсутствует, а корневые `conventions`-скрипты уже
+      # идут через `node ./packages/conventions/build/cli.js` (без `node_modules/.bin`), но сам файл CLI обязан
+      # существовать. Плюс ESLint/Stylelint-конфиги корня импортируют собранный `build/index.js` из
+      # `@mote-js/{sort-core,eslint-plugin,stylelint-plugin}`, а cookbook и фикстуры core-тестов резолвят типы
+      # `@mote-js/core` через `dist/index.d.ts` — без него TypeScript отдаёт `error`, и strict-type-checked
+      # засыпает репозиторий `no-unsafe-*`. Собираем пять пакетов до линта; cookbook нужен только финальному
+      # `npm run build`, чтобы падение гейта не тратило время vite. Порядок `-w` не важен: `tsc -b` идёт по
+      # composite-references, а rolldown-бандлинг независим.
+      - name: Bootstrap toolchain
+        run: |
+          npm run build -w @mote-js/sort-core
+          npm run build -w @mote-js/core
+          npm run build -w @mote-js/eslint-plugin
+          npm run build -w @mote-js/stylelint-plugin
+          npm run build -w @mote-js/conventions
+
+      # conventions lint: ESLint → Stylelint → Markdown → Biome, и typecheck внутри последним шагом.
+      - name: Lint
+        run: npm run lint
+
+      # lint уже зовёт typecheck; отдельный шаг нужен, чтобы падение было названо в логе, а не в недрах линтера.
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      # --workspaces --if-present затрагивает и examples/cookbook: пилот обязан собираться из чистого checkout.
+      - name: Build
+        run: npm run build
+
+      # prepack пересобирает пакет перед pack; сборка выше уже прогревает dist, поэтому шаг дешёвый.
+      - name: Pack
+        run: |
+          mkdir dist-tarballs
+          for pkg in \
+            @mote-js/core \
+            @mote-js/sort-core \
+            @mote-js/eslint-plugin \
+            @mote-js/stylelint-plugin \
+            @mote-js/conventions; do
+            npm pack --pack-destination dist-tarballs -w "$pkg"
+          done
+          ls -l dist-tarballs
+
+      # Состав tarball виден на каждом прогоне — ревью содержимого до npm publish (§4).
+      - name: Upload tarballs
+        uses: actions/upload-artifact@v4
+        with:
+          if-no-files-found: error
+          name: tarballs
+          path: dist-tarballs/*.tgz
+          retention-days: 14

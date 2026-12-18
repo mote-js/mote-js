@@ -1,20 +1,52 @@
 {
-  "name": "mote-js",
-  "private": true,
   "description": "Mote JS workspace container. Not published: version, license and the rest live in the packages under packages/*.",
-  "type": "module",
-  "workspaces": [
-    "packages/*"
-  ],
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@eslint/js": "10.0.1",
+    "@eslint/markdown": "8.0.3",
+    "@mote-js/conventions": "0.2.0",
+    "@mote-js/eslint-plugin": "0.2.0",
+    "@mote-js/stylelint-plugin": "0.2.0",
+    "@types/node": "24.19.5",
+    "eslint": "10.16.0",
+    "eslint-plugin-jsdoc": "65.8.0",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "eslint-plugin-unicorn": "79.0.0",
+    "eslint-plugin-unused-imports": "4.4.1",
+    "globals": "17.15.0",
+    "happy-dom": "21.0.4",
+    "husky": "9.1.7",
+    "markdownlint-cli2": "0.24.2",
+    "nano-staged": "1.0.2",
+    "rolldown": "1.4.0",
+    "stylelint": "18.2.0",
+    "stylelint-config-recess-order": "7.10.2",
+    "stylelint-config-standard": "41.1.0",
+    "stylelint-order": "9.0.0",
+    "stylelint-plugin-logical-css": "2.1.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
   "engines": {
     "node": ">=24"
   },
+  "name": "mote-js",
+  "private": true,
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "npm test --workspaces --if-present"
+    "hooks:setup": "node ./packages/conventions/build/cli.js setup-hooks",
+    "lint": "node ./packages/conventions/build/cli.js lint",
+    "lint:fix": "node ./packages/conventions/build/cli.js lint --fix",
+    "lint:md": "node ./packages/conventions/build/cli.js md-lint",
+    "prepare": "husky",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
-  "devDependencies": {
-    "typescript": "7.0.2",
-    "vitest": "5.1.2"
-  }
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ]
 }

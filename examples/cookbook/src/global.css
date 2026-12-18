@@ -1,0 +1,275 @@
+/*
+ * Глобальный лист пилота (7.2, 9).
+ *
+ * Имя решает глобальность: `global.css` читается как написан, без маркера, и въезжает в каждый документ,
+ * потому что коллектор носит его вместе с `*.critical.css` (7.4). Отсюда — токены, reset и дефолты
+ * документовых тегов, то, что не принадлежит ни одному блоку. Классы шапки/подвала уехали в листы своих
+ * модулей: `src/layout.css` держит каркас обёртки, а `src/components/site-header`, `site-footer` и `recipe-card`
+ * — шапку, подвал и карточку рецепта (4, 7.1).
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --paper: #fbf8f3;
+  --card: #fff;
+  --ink: #26221d;
+  --soft: #6c655c;
+  --line: #e2dbd0;
+  --accent: #b4552b;
+  --ok: #2f7d4f;
+  --bad: #a8322b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font:
+    1rem / 1.6 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1 {
+  margin: 0 0 0.4rem;
+  font-size: 2.1rem;
+}
+
+h2 {
+  margin: 1.8rem 0 0.4rem;
+  font-size: 1.3rem;
+}
+
+code {
+  padding: 0.1rem 0.35rem;
+  font-size: 0.92em;
+  background: #efe9df;
+  border-radius: 0.25rem;
+}
+
+.hero {
+  margin-block-end: 1rem;
+}
+
+.lead {
+  color: var(--soft);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1.2rem 0;
+}
+
+input,
+select,
+textarea,
+button {
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+textarea {
+  inline-size: 100%;
+  min-block-size: 9rem;
+}
+
+button {
+  color: #fff;
+  cursor: pointer;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+button[data-kind="danger"] {
+  background: var(--bad);
+  border-color: var(--bad);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 1.5rem 0;
+  list-style: none;
+}
+
+/* `.card` уехал в блок `src/components/recipe-card` (7.1); здесь остаётся только сетка списка `cards` */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+
+.facts div {
+  padding: 0.1rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+dt {
+  display: inline;
+}
+
+dd {
+  display: inline;
+  margin: 0;
+}
+
+dd + dt {
+  margin-inline-start: 0.3rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0.8rem 0;
+  list-style: none;
+}
+
+.tags a {
+  padding: 0.05rem 0.6rem;
+  font-size: 0.82rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.steps {
+  padding-inline-start: 1.3rem;
+}
+
+.steps li {
+  margin-block-end: 0.5rem;
+}
+
+.empty {
+  padding: 1.5rem;
+  color: var(--soft);
+  border: 1px dashed var(--line);
+  border-radius: 0.75rem;
+}
+
+.problem {
+  padding: 0.6rem 0.9rem;
+  background: #fbeceb;
+  border-inline-start: 0.1875rem solid var(--bad);
+  border-radius: 0.375rem;
+}
+
+.note {
+  padding: 0.6rem 0.9rem;
+  background: #eaf4ec;
+  border-inline-start: 0.1875rem solid var(--ok);
+  border-radius: 0.375rem;
+}
+
+.near {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding-block-start: 1rem;
+  margin-block-start: 2rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.admin {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+}
+
+.admin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem clamp(1rem, 4vw, 2rem);
+  border-block-end: 1px solid var(--line);
+}
+
+.admin-nav {
+  display: flex;
+  gap: 1rem;
+  padding: 0.6rem clamp(1rem, 4vw, 2rem);
+  font-size: 0.92rem;
+  background: #f3ede4;
+}
+
+.admin-body {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 60rem;
+  padding: 1.5rem clamp(1rem, 4vw, 2rem);
+}
+
+.who {
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+
+.table {
+  inline-size: 100%;
+  font-size: 0.92rem;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem 0.6rem;
+  vertical-align: top;
+  text-align: left;
+  border-block-end: 1px solid var(--line);
+}
+
+.table td.table__actions {
+  white-space: nowrap;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin-block-end: 0.8rem;
+}
+
+.field span {
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.8rem;
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { computed, effect, signal } from '../../src/signals/index.js';
 
 describe('signal', () => {
@@ -17,8 +18,10 @@ describe('signal', () => {
 
   it('равная запись не трогает подписчиков', () => {
     const count = signal(1);
-    const runs = vi.fn();
-    effect(() => runs(count.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(count.get());
+    });
     expect(runs).toHaveBeenCalledTimes(1);
     count.set(1);
     expect(runs).toHaveBeenCalledTimes(1);
@@ -26,8 +29,10 @@ describe('signal', () => {
 
   it('сравнивает через Object.is: NaN совпадает с NaN, но 0 не совпадает с -0', () => {
     const nan = signal(Number.NaN);
-    const runs = vi.fn();
-    effect(() => runs(nan.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(nan.get());
+    });
     nan.set(Number.NaN);
     expect(runs).toHaveBeenCalledTimes(1);
 
@@ -38,8 +43,10 @@ describe('signal', () => {
 
   it('peek читает без подписки', () => {
     const count = signal(0);
-    const runs = vi.fn();
-    effect(() => runs(count.peek()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(count.peek());
+    });
     expect(runs).toHaveBeenCalledTimes(1);
     count.set(1);
     expect(runs).toHaveBeenCalledTimes(1);
@@ -49,8 +56,10 @@ describe('signal', () => {
   it('новое содержимое под новой ссылкой — изменение', () => {
     const list = signal<number[]>([1]);
     const same = list.peek();
-    const runs = vi.fn();
-    effect(() => runs(list.get().length));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(list.get().length);
+    });
 
     list.set([...same, 2]);
     expect(runs).toHaveBeenCalledTimes(2);
@@ -63,10 +72,14 @@ describe('signal', () => {
   it('несколько подписчиков получают одно значение', () => {
     const source = signal('a');
     const upper = computed(() => source.get().toUpperCase());
-    const first = vi.fn();
-    const second = vi.fn();
-    effect(() => first(upper.get()));
-    effect(() => second(source.get()));
+    const first = vi.fn<(...args: unknown[]) => void>();
+    const second = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      first(upper.get());
+    });
+    effect(() => {
+      second(source.get());
+    });
 
     source.set('b');
     expect(first).toHaveBeenLastCalledWith('B');

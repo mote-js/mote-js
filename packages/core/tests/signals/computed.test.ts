@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { batch, computed, effect, isMoteError, signal } from '../../src/signals/index.js';
+
+import { isMoteError } from '../../src/err-code/index.js';
+import { batch, computed, effect, signal } from '../../src/signals/index.js';
 
 describe('computed', () => {
   it('ленив: до первого чтения тело не выполняется', () => {
@@ -34,8 +36,10 @@ describe('computed', () => {
     const sum = computed(first);
     const second = vi.fn(() => sum.get() * 2);
     const scaled = computed(second);
-    const runs = vi.fn();
-    effect(() => runs(scaled.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(scaled.get());
+    });
 
     expect(runs).toHaveBeenLastCalledWith(4);
 
@@ -55,8 +59,10 @@ describe('computed', () => {
     const source = signal(1);
     const left = computed(() => source.get() + 1);
     const right = computed(() => source.get() * 2);
-    const runs = vi.fn();
-    effect(() => runs(left.get() + right.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(left.get() + right.get());
+    });
 
     expect(runs).toHaveBeenCalledTimes(1);
     source.set(2);
@@ -69,8 +75,10 @@ describe('computed', () => {
     const count = signal(1);
     const isPositive = vi.fn(() => count.get() > 0);
     const positive = computed(isPositive);
-    const runs = vi.fn();
-    effect(() => runs(positive.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(positive.get());
+    });
 
     expect(runs).toHaveBeenCalledTimes(1);
     count.set(2);
@@ -87,8 +95,10 @@ describe('computed', () => {
     const left = signal('L');
     const right = signal('R');
     const picked = computed(() => (useLeft.get() ? left.get() : right.get()));
-    const runs = vi.fn();
-    effect(() => runs(picked.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(picked.get());
+    });
 
     right.set('R2');
     expect(runs).toHaveBeenCalledTimes(1);
@@ -104,7 +114,7 @@ describe('computed', () => {
     const b = computed(() => a.get());
     box.other = b;
 
-    expect(() => a.get()).toThrowError(/E_CYCLE_DETECTED/);
+    expect(() => a.get()).toThrow(/E_CYCLE_DETECTED/);
     // Тот же цикл с другой стороны: бросок идёт до того, как стек кончится.
     try {
       b.get();
@@ -119,8 +129,10 @@ describe('computed', () => {
     const free = signal(1);
     const body = vi.fn(() => tracked.get() + free.peek());
     const sum = computed(body);
-    const runs = vi.fn();
-    effect(() => runs(sum.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(sum.get());
+    });
 
     free.set(5);
     // peek внутри тела не подписывает вычисление, но значение уже учтено пересчётом tracked.

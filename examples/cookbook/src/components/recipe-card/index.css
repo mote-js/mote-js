@@ -1,0 +1,26 @@
+/*
+ * Блок карточки рецепта (7.1, 9).
+ *
+ * Классы `.recipe-card*` жили в `global.css` как `.card`; теперь это отдельный блок — один файл на блок. Папка
+ * компонента скоупит и разметку, и лист одним маркером, поэтому `.recipe-card` ниже получает `[data-m-…]` и не
+ * протекает наружу (7.1). Ряд `facts` остаётся глобальной примитивой: тем же паттерном пилюль пользуется и
+ * страница рецепта, дублировать её в блок незачем (7.2).
+ */
+
+.recipe-card {
+  padding: 1rem 1.1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.recipe-card__title {
+  margin: 0 0 0.3rem;
+  font-size: 1.15rem;
+}
+
+.recipe-card__desc {
+  margin: 0 0 0.6rem;
+  font-size: 0.92rem;
+  color: var(--soft);
+}

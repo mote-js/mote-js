@@ -1,6 +1,3 @@
-import { MoteError } from '../err-code/index.js';
-import { getActiveScope, setActiveScope, type Cleanup, Scope } from './scope.js';
-
 /**
  * The reactivity graph.
  *
@@ -10,17 +7,8 @@ import { getActiveScope, setActiveScope, type Cleanup, Scope } from './scope.js'
  * dependencies are compared by version, so an upstream that settled on the same value does not
  * propagate down. Glitch-freedom, one run per batch and lazy computed all follow from that.
  */
-
-/** Monotonic change counter; `0` means "this value has never changed". */
-let clock = 0;
-
-/** The computation currently collecting reads. `null` inside `untrack`, inside `peek` and outside any computation. */
-let activeComp: Computation | null = null;
-
-/** Effect queue: marked effects land here, flush runs them in level order. */
-let queue: Computation[] = [];
-let flushing = false;
-let batchDepth = 0;
+import { MoteError } from '../err-code/index.js';
+import { type Cleanup, getActiveScope, Scope, setActiveScope } from './scope.js';
 
 /**
  * Limit on queue passes within one flush. An effect that writes to a signal it depends on
@@ -29,47 +17,63 @@ let batchDepth = 0;
  */
 const FLUSH_PASS_LIMIT = 1000;
 
-/** @internal Next version number. Called only where the value really changed. */
-export function nextVersion(): number {
-  return ++clock;
-}
+/** The computation currently collecting reads. `null` inside `untrack`, inside `peek` and outside any computation. */
+let activeComp: Computation | null = null;
 
-/** @internal */
-export function getActiveComputation(): Computation | null {
-  return activeComp;
-}
+let batchDepth = 0;
+
+/** Monotonic change counter; `0` means "this value has never changed". */
+let clock = 0;
+
+let flushing = false;
+
+/** Effect queue: marked effects land here, flush runs them in level order. */
+let queue: Computation[] = [];
 
 /** A value source: whatever subscriptions are taken on. */
 export abstract class Source {
-  /** @internal version of the last actual value change */
-  version = 0;
   /** @internal who reads this value */
   readonly observers = new Set<Computation>();
+  /** @internal version of the last actual value change */
+  version = 0;
 }
 
 /** A subscriber that rebuilds its dependencies on every run: computed and effect. */
 export abstract class Computation extends Source {
+  cleanups: Cleanup[] = [];
   /** @internal dependencies of the previous run: node → version seen at read time */
   deps: Map<Source, number> = new Map();
-  /** @internal dependencies of the current run; `null` when no run is in progress */
-  nextDeps: Map<Source, number> | null = null;
-  /** @internal deepest dependency level: sets run order inside a flush */
-  level = 0;
   /** @internal the value may be stale and needs checking */
   dirty = true;
-  /** @internal the body is executing right now — the flag that catches self-reference */
-  running = false;
-  /** @internal */ cleanups: Cleanup[] = [];
+  /** @internal deepest dependency level: sets run order inside a flush */
+  level = 0;
+  /** @internal dependencies of the current run; `null` when no run is in progress */
+  nextDeps: Map<Source, number> | null = null;
   /** @internal child computations of the last run */
-  owned: Scope | null = null;
+  owned: null | Scope = null;
   /** @internal whether the node already sits in the queue */
   queued = false;
+  /** @internal the body is executing right now — the flag that catches self-reference */
+  running = false;
+
+  /** @internal */
+  hasStaleSource(): boolean {
+    for (const [dep, seen] of this.deps) {
+      refresh(dep);
+      if (dep.version !== seen) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Reaction to "possibly stale". An effect enqueues itself; a computed stays lazy. */
+  onMarked(): void {
+    // The lazy node is the base answer: it waits for `hasStaleSource` when something reads it.
+  }
 
   /** The body: recompute a value (computed) or perform a side effect (effect). */
   abstract recompute(): void;
-
-  /** Reaction to "possibly stale". An effect enqueues itself; a computed stays lazy. */
-  onMarked(): void {}
 
   /**
    * Runs only if a dependency returned a different value.
@@ -79,18 +83,13 @@ export abstract class Computation extends Source {
    */
   /** @internal */
   runIfChanged(): void {
-    if (!this.dirty) return;
-    this.dirty = false;
-    if (this.hasStaleSource()) this.recompute();
-  }
-
-  /** @internal */
-  hasStaleSource(): boolean {
-    for (const [dep, seen] of this.deps) {
-      refresh(dep);
-      if (dep.version !== seen) return true;
+    if (!this.dirty) {
+      return;
     }
-    return false;
+    this.dirty = false;
+    if (this.hasStaleSource()) {
+      this.recompute();
+    }
   }
 
   /**
@@ -108,14 +107,16 @@ export abstract class Computation extends Source {
     this.owned = owned;
     prevScope?.adopt(owned);
     this.nextDeps = new Map();
-    activeComp = this;
+    setActiveComputation(this);
     setActiveScope(owned);
 
     let done = false;
     return () => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
-      activeComp = prevComp;
+      setActiveComputation(prevComp);
       setActiveScope(prevScope);
       this.commitDeps();
     };
@@ -125,31 +126,112 @@ export abstract class Computation extends Source {
   protected commitDeps(): void {
     const next = this.nextDeps;
     this.nextDeps = null;
-    if (!next) return;
+    if (!next) {
+      return;
+    }
 
     for (const dep of this.deps.keys()) {
-      if (!next.has(dep)) dep.observers.delete(this);
+      if (!next.has(dep)) {
+        dep.observers.delete(this);
+      }
     }
     let level = 0;
     for (const dep of next.keys()) {
       dep.observers.add(this);
-      if (dep instanceof Computation && dep.level > level) level = dep.level;
+      // One above the deepest thing this node reads — the number a flush sorts by (see the queue note).
+      const deeper = dep instanceof Computation ? dep.level : 0;
+      if (deeper > level) {
+        level = deeper;
+      }
     }
     this.level = level + 1;
     this.deps = next;
   }
 }
 
-/** Cleanups of the previous run: strictly before the next execution and on dispose. */
-function runCleanups(comp: Computation): void {
-  const cleanups = comp.cleanups;
-  comp.cleanups = [];
-  for (const fn of cleanups) fn();
+/**
+ * Groups writes: effects run once at the end and intermediate values never escape. A nested
+ * batch does not flush — it waits for the outer one.
+ */
+export function batch<T>(fn: () => T): T {
+  batchDepth++;
+  try {
+    return fn();
+  } finally {
+    batchDepth--;
+    if (batchDepth === 0) {
+      flush();
+    }
+  }
 }
 
-/** Subscription on read: the node is recorded together with its current — already fresh — version. */
-export function trackRead(node: Source): void {
-  activeComp?.nextDeps?.set(node, node.version);
+/** @internal */
+export function enqueue(comp: Computation): void {
+  if (comp.queued) {
+    return;
+  }
+  comp.queued = true;
+  queue.push(comp);
+}
+
+/**
+ * Runs the marked effects.
+ *
+ * Order is by level, not by insertion time: an effect that reads a second-level computation has
+ * to run after the one that updates the first level, otherwise it sees a mixed state. Effects
+ * born during the flush are picked up by the same loop.
+ */
+export function flush(): void {
+  if (flushing || batchDepth > 0 || queue.length === 0) {
+    return;
+  }
+  flushing = true;
+  let passes = 0;
+  try {
+    while (queue.length > 0) {
+      if (++passes > FLUSH_PASS_LIMIT) {
+        throw new MoteError('E_EFFECT_LOOP', { passes, pending: queue.length });
+      }
+      const items = queue;
+      queue = [];
+      items.sort((a, b) => a.level - b.level);
+      for (const comp of items) {
+        comp.queued = false;
+        comp.runIfChanged();
+      }
+    }
+  } finally {
+    // The queue is not discarded: nodes left behind by an exception stay marked, and the next
+    // flush has to catch up with them. Only the flush flag is cleared.
+    flushing = false;
+  }
+}
+
+/** @internal */
+export function getActiveComputation(): Computation | null {
+  return activeComp;
+}
+
+/**
+ * Marks subscribers as possibly dirty, walking down the graph.
+ *
+ * An already marked node is not walked again: its subtree was marked by the run that marked it,
+ * so the traversal stays linear in the number of edges.
+ */
+export function markDirty(node: Source): void {
+  for (const obs of node.observers) {
+    if (obs.dirty) {
+      continue;
+    }
+    obs.dirty = true;
+    obs.onMarked();
+    markDirty(obs);
+  }
+}
+
+/** @internal Next version number. Called only where the value really changed. */
+export function nextVersion(): number {
+  return ++clock;
 }
 
 /**
@@ -179,99 +261,62 @@ export function onCleanup(fn: Cleanup): void {
  */
 export function refresh(node: Source): void {
   if (node instanceof Computation) {
-    if (node.running) throw new MoteError('E_CYCLE_DETECTED');
+    if (node.running) {
+      throw new MoteError('E_CYCLE_DETECTED');
+    }
     node.runIfChanged();
   }
 }
 
-/**
- * Marks subscribers as possibly dirty, walking down the graph.
- *
- * An already marked node is not walked again: its subtree was marked by the run that marked it,
- * so the traversal stays linear in the number of edges.
- */
-export function markDirty(node: Source): void {
-  for (const obs of node.observers) {
-    if (obs.dirty) continue;
-    obs.dirty = true;
-    obs.onMarked();
-    markDirty(obs);
-  }
-}
-
-/** @internal */
-export function enqueue(comp: Computation): void {
-  if (comp.queued) return;
-  comp.queued = true;
-  queue.push(comp);
-}
-
 /** @internal Outside a batch, a write runs the queue immediately. */
 export function requestFlush(): void {
-  if (batchDepth === 0) flush();
+  if (batchDepth === 0) {
+    flush();
+  }
+}
+
+/** Cleanups of the previous run: strictly before the next execution and on dispose. */
+function runCleanups(comp: Computation): void {
+  const { cleanups } = comp;
+  comp.cleanups = [];
+  for (const fn of cleanups) {
+    fn();
+  }
 }
 
 /**
- * Runs the marked effects.
+ * Points the graph at the computation whose body is running; `null` means nothing is.
  *
- * Order is by level, not by insertion time: an effect that reads a second-level computation has
- * to run after the one that updates the first level, otherwise it sees a mixed state. Effects
- * born during the flush are picked up by the same loop.
+ * One funnel for the writes, so a run that ends through its completion function and one that ends through
+ * `untrack` leave the same state behind.
  */
-export function flush(): void {
-  if (flushing || batchDepth > 0 || queue.length === 0) return;
-  flushing = true;
-  let passes = 0;
-  try {
-    while (queue.length > 0) {
-      if (++passes > FLUSH_PASS_LIMIT) {
-        throw new MoteError('E_EFFECT_LOOP', { passes, pending: queue.length });
-      }
-      const items = queue;
-      queue = [];
-      items.sort((a, b) => a.level - b.level);
-      for (const comp of items) {
-        comp.queued = false;
-        comp.runIfChanged();
-      }
-    }
-  } finally {
-    // The queue is not discarded: nodes left behind by an exception stay marked, and the next
-    // flush has to catch up with them. Only the flush flag is cleared.
-    flushing = false;
-  }
+function setActiveComputation(comp: Computation | null): void {
+  activeComp = comp;
 }
 
-/**
- * Groups writes: effects run once at the end and intermediate values never escape. A nested
- * batch does not flush — it waits for the outer one.
- */
-export function batch<T>(fn: () => T): T {
-  batchDepth++;
-  try {
-    return fn();
-  } finally {
-    batchDepth--;
-    if (batchDepth === 0) flush();
+/** Subscription on read: the node is recorded together with its current — already fresh — version. */
+export function trackRead(node: Source): void {
+  activeComp?.nextDeps?.set(node, node.version);
+}
+
+/** @internal Detaching from value sources; used by Effect.dispose. */
+export function unlink(comp: Computation): void {
+  for (const dep of comp.deps.keys()) {
+    dep.observers.delete(comp);
   }
+  comp.deps.clear();
+  comp.queued = false;
 }
 
 /** Reads inside do not subscribe. Writes behave as usual. */
 export function untrack<T>(fn: () => T): T {
   const prev = activeComp;
-  activeComp = null;
+  setActiveComputation(null);
   try {
     return fn();
   } finally {
-    activeComp = prev;
+    setActiveComputation(prev);
   }
-}
-
-/** @internal Detaching from value sources; used by Effect.dispose. */
-export function unlink(comp: Computation): void {
-  for (const dep of comp.deps.keys()) dep.observers.delete(comp);
-  comp.deps.clear();
-  comp.queued = false;
 }
 
 /** @internal Run cleanups exposed to the module: Effect.dispose needs them. */

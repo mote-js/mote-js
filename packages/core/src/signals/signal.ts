@@ -37,7 +37,9 @@ export class Signal<T> extends Source {
 
   /** Write. An equal value is a no-op: no version, no re-run. */
   set(next: T): void {
-    if (Object.is(next, this.value)) return;
+    if (Object.is(next, this.value)) {
+      return;
+    }
     this.value = next;
     this.version = nextVersion();
     if (this.observers.size > 0) {

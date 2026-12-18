@@ -1,5 +1,14 @@
-import { batch, Computation, enqueue, runCleanups, untrack, unlink } from './graph.js';
-import { getActiveScope, type Cleanup, type Disposable, type Scope } from './scope.js';
+import { batch, Computation, enqueue, runCleanups, unlink, untrack } from './graph.js';
+import { type Cleanup, type Disposable, getActiveScope, type Scope } from './scope.js';
+
+/**
+ * The body of an effect: the cleanup of the run it ends, or nothing (3).
+ *
+ * A body that only does its side effect is the common case, and its inferred return type is `void` — which is
+ * what the second constituent stands for, not a value the author may hand back.
+ */
+// eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- a body with no cleanup returns nothing.
+export type EffectBody = () => Cleanup | void;
 
 /**
  * A side effect: runs immediately, re-runs when a dependency returns a different value. The
@@ -24,9 +33,9 @@ import { getActiveScope, type Cleanup, type Disposable, type Scope } from './sco
 export class Effect extends Computation implements Disposable {
   /** @internal */ disposed = false;
   /** @internal the owner the effect was registered with at creation */
-  private owner: Scope | null = null;
+  private owner: null | Scope = null;
 
-  constructor(private readonly fn: () => void | Cleanup) {
+  constructor(private readonly fn: EffectBody) {
     super();
     // The first run is direct, not through the queue: dependencies are not collected yet.
     this.dirty = false;
@@ -35,35 +44,11 @@ export class Effect extends Computation implements Disposable {
     this.recompute();
   }
 
-  /** @internal The effect is the only lazy node that runs on its own: it sits in the queue. */
-  override onMarked(): void {
-    if (!this.disposed) enqueue(this);
-  }
-
-  /** @internal */
-  override runIfChanged(): void {
-    if (this.disposed) return;
-    super.runIfChanged();
-  }
-
-  /** @internal */
-  recompute(): void {
-    if (this.disposed) return;
-    const end = this.beginRun();
-    // Before the body, not in `finally`: a write to a dependency read during the run marks the
-    // effect again, and that mark has to reach the queue.
-    this.dirty = false;
-    try {
-      const cleanup = this.fn();
-      if (typeof cleanup === 'function') this.cleanups.push(cleanup);
-    } finally {
-      end();
-    }
-  }
-
   /** Detaches from value sources, runs cleanups, disposes child computations. Idempotent. */
   dispose(): void {
-    if (this.disposed) return;
+    if (this.disposed) {
+      return;
+    }
     this.disposed = true;
     runCleanups(this);
     this.owned?.dispose();
@@ -71,9 +56,43 @@ export class Effect extends Computation implements Disposable {
     this.owner?.children.delete(this);
     this.owner = null;
   }
+
+  /** @internal The effect is the only lazy node that runs on its own: it sits in the queue. */
+  override onMarked(): void {
+    if (!this.disposed) {
+      enqueue(this);
+    }
+  }
+
+  /** @internal */
+  recompute(): void {
+    if (this.disposed) {
+      return;
+    }
+    const end = this.beginRun();
+    // Before the body, not in `finally`: a write to a dependency read during the run marks the
+    // effect again, and that mark has to reach the queue.
+    this.dirty = false;
+    try {
+      const cleanup = this.fn();
+      if (typeof cleanup === 'function') {
+        this.cleanups.push(cleanup);
+      }
+    } finally {
+      end();
+    }
+  }
+
+  /** @internal */
+  override runIfChanged(): void {
+    if (this.disposed) {
+      return;
+    }
+    super.runIfChanged();
+  }
 }
 
-export function effect(fn: () => void | Cleanup): Effect {
+export function effect(fn: EffectBody): Effect {
   return new Effect(fn);
 }
 

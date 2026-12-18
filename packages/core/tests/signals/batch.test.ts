@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { batch, computed, effect, signal } from '../../src/signals/index.js';
 
 describe('batch', () => {
   it('несколько записей — один прогон эффекта', () => {
     const first = signal(1);
     const second = signal(2);
-    const runs = vi.fn();
-    effect(() => runs(first.get() + second.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(first.get() + second.get());
+    });
 
     batch(() => {
       first.set(10);
@@ -22,7 +25,9 @@ describe('batch', () => {
     const first = signal(1);
     const second = signal(2);
     const sum = computed(() => first.get() + second.get());
-    effect(() => seen.push(sum.get()));
+    effect(() => {
+      seen.push(sum.get());
+    });
 
     batch(() => {
       first.set(5);
@@ -37,12 +42,16 @@ describe('batch', () => {
 
   it('вложенный batch ждёт внешнего', () => {
     const count = signal(0);
-    const runs = vi.fn();
-    effect(() => runs(count.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(count.get());
+    });
 
     batch(() => {
       count.set(1);
-      batch(() => count.set(2));
+      batch(() => {
+        count.set(2);
+      });
       expect(runs).toHaveBeenCalledTimes(1);
     });
 
@@ -61,9 +70,11 @@ describe('batch', () => {
 
   it('эффект, созданный внутри batch, выполняется сразу', () => {
     const count = signal(7);
-    const runs = vi.fn();
+    const runs = vi.fn<(...args: unknown[]) => void>();
     batch(() => {
-      effect(() => runs(count.get()));
+      effect(() => {
+        runs(count.get());
+      });
       count.set(8);
     });
     expect(runs).toHaveBeenCalledTimes(2);
@@ -71,15 +82,17 @@ describe('batch', () => {
 
   it('исключение не откатывает записи и не оставляет очередь без исполнения', () => {
     const count = signal(0);
-    const runs = vi.fn();
-    effect(() => runs(count.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(count.get());
+    });
 
     expect(() =>
       batch(() => {
         count.set(1);
         throw new Error('body failed');
       }),
-    ).toThrowError('body failed');
+    ).toThrow('body failed');
 
     // Запись сделана, эффекты исполнены: batch группирует, но не транзакционен.
     expect(count.get()).toBe(1);

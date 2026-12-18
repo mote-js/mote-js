@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/sort-core/tsconfig.build.json" },
+    { "path": "packages/stylelint-plugin/tsconfig.build.json" },
+    { "path": "packages/core/tsconfig.build.json" },
+    { "path": "packages/eslint-plugin/tsconfig.build.json" },
+    { "path": "packages/conventions/tsconfig.build.json" }
+  ]
+}

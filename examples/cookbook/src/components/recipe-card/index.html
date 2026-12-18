@@ -1,0 +1,18 @@
+<!--
+  Карточка рецепта — отдельный БЭМ-блок (7.1, 9).
+
+  Один блок — один файл: разметка живёт здесь, классы `.recipe-card*` — рядом в `index.css`, данные приходят
+  скалярными пропами, а не целым объектом, поэтому тип `difficulty` остаётся `Difficulty`, а `minutes` — числом
+  без `null` (2.2). Уровень заголовка задаёт `level`: в списке под `h1` это `h2`, на главной под `h2` секции —
+  `h3`, иначе Lighthouse считает это пропуском уровня. `m-else` берёт ближайшего сиблинга после `m-if` (2.7).
+-->
+<li class="recipe-card">
+  <h2 m-if="level === 2" class="recipe-card__title"><a href="/recipes/{slug}" m-link>{title}</a></h2>
+  <h3 m-else class="recipe-card__title"><a href="/recipes/{slug}" m-link>{title}</a></h3>
+  <p class="recipe-card__desc">{description}</p>
+
+  <div class="facts">
+    <div>{minutesText(minutes)}</div>
+    <div>{DIFFICULTY[difficulty]}</div>
+  </div>
+</li>

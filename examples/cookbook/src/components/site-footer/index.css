@@ -1,0 +1,23 @@
+/*
+ * Блок подвала (7.1, 9).
+ *
+ * Тот же принцип, что у шапки: `.site-footer` скоупится папкой компонента, а `margin-top: auto` прижимает
+ * подвал к низу колонки, которую задал каркас обёртки в `src/layout.css` (4).
+ */
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 1rem clamp(1rem, 5vw, 3rem);
+  margin-block-start: auto;
+  font-size: 0.85rem;
+  color: var(--soft);
+  border-block-start: 1px solid var(--line);
+}
+
+.site-footer p {
+  margin: 0;
+}

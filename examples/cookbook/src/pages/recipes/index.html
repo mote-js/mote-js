@@ -1,0 +1,36 @@
+<h1>Все рецепты</h1>
+
+<form class="tools" method="get" action="/recipes" onsubmit="search">
+  <input name="q" value="{data?.term ?? ''}" placeholder="название, описание или тег">
+  <input type="hidden" name="tag" value="{data?.tag ?? ''}">
+  <button type="submit">Искать</button>
+  <a href="/recipes" m-link m-if="data?.term || data?.tag">Сбросить</a>
+</form>
+
+<ul class="tags">
+  <li m-for="one of data?.tags ?? []" m-key="one.name">
+    <a href="/recipes?tag={one.name}" m-link m-bind="{ 'aria-current': one.name === data?.tag ? 'page' : null }"
+      >{one.name} · {one.total}</a
+    >
+  </li>
+</ul>
+
+<p class="lead" m-if="data">Подошло {data.found}, показаны {data.rows.length}.</p>
+
+<ul class="cards">
+  <recipe-card
+    m-for="one of data?.rows ?? []"
+    m-key="one.slug"
+    level="{2}"
+    slug="{one.slug}"
+    title="{one.title}"
+    description="{one.description}"
+    minutes="{one.minutes}"
+    difficulty="{one.difficulty}"
+  ></recipe-card>
+</ul>
+
+<p class="empty" m-if="data && data.rows.length === 0">
+  Ни один рецепт не подошёл. <a href="/recipes" m-link>Сбросить фильтр</a>
+  или <a href="/admin/new" m-link>добавить новый</a>.
+</p>

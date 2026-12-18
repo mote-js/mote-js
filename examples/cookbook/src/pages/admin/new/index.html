@@ -1,0 +1,56 @@
+<h1>Новый рецепт</h1>
+
+<p class="problem" m-if="data?.problem">{data.problem}</p>
+
+<form method="post" action="/admin/new" onsubmit="save">
+  <div class="pair">
+    <label class="field">
+      <span>Название</span>
+      <input name="title" value="{data?.draft.title ?? ''}" required>
+    </label>
+    <label class="field">
+      <span>Адрес — латиницей</span>
+      <input name="slug" value="{data?.draft.slug ?? ''}" placeholder="borsch">
+    </label>
+  </div>
+
+  <label class="field">
+    <span>Описание в одно предложение</span>
+    <input name="description" value="{data?.draft.description ?? ''}">
+  </label>
+
+  <div class="pair">
+    <label class="field">
+      <span>Минут</span>
+      <input name="minutes" type="number" min="1" value="{data?.draft.minutes ?? '30'}">
+    </label>
+    <label class="field">
+      <span>Сложность</span>
+      <select name="difficulty">
+        <option
+          m-for="one of DIFFICULTIES"
+          m-key="one"
+          value="{one}"
+          m-bind="{ selected: one === data?.draft.difficulty }"
+        >
+          {DIFFICULTY[one]}
+        </option>
+      </select>
+    </label>
+  </div>
+
+  <label class="field">
+    <span>Теги через запятую</span>
+    <input name="tags" value="{data?.draft.tagsText ?? ''}">
+  </label>
+
+  <label class="field">
+    <span>Шаги, по одному в строке</span>
+    <textarea name="steps">{data?.draft.stepsText ?? ''}</textarea>
+  </label>
+
+  <div class="tools">
+    <button type="submit">Создать</button>
+    <a href="/admin" m-link>Отмена</a>
+  </div>
+</form>

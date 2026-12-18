@@ -1,0 +1,27 @@
+/*
+ * Блок шапки (7.1, 9).
+ *
+ * Один блок — один файл: классы `.site-header*` живут здесь, а не в общем листе. Папка компонента скоупит
+ * и разметку, и лист одним маркером, поэтому `.site-header` ниже получает `[data-m-…]` и остаётся видимым
+ * только внутри шапки (7.1). Переменные берутся из `global.css` — они глобальные по имени (7.2).
+ */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 1rem clamp(1rem, 5vw, 3rem);
+  border-block-end: 1px solid var(--line);
+}
+
+.site-header__brand {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.site-header__nav {
+  display: flex;
+  gap: 1rem;
+}

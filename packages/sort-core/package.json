@@ -1,0 +1,54 @@
+{
+  "author": "Andrey Efimov",
+  "bugs": {
+    "url": "https://github.com/mote-js/mote-js/issues"
+  },
+  "description": "Framework-agnostic script/module ordering engine — ESLint rule primitives and spacing core.",
+  "exports": {
+    ".": {
+      "default": "./build/index.js",
+      "types": "./build/index.d.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "build",
+    "src"
+  ],
+  "homepage": "https://github.com/mote-js/mote-js#readme",
+  "keywords": [
+    "eslint",
+    "ordering",
+    "sort",
+    "module-order",
+    "script-order",
+    "layout"
+  ],
+  "license": "MIT",
+  "name": "@mote-js/sort-core",
+  "peerDependencies": {
+    "@typescript-eslint/utils": ">=8.0.0 <9",
+    "eslint": ">=10.14.0 <11.0.0",
+    "typescript": ">=5.4.0 <7"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "directory": "packages/sort-core",
+    "type": "git",
+    "url": "git+https://github.com/mote-js/mote-js.git"
+  },
+  "scripts": {
+    "build": "node ./bin/build.js",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "version": "0.2.0"
+}

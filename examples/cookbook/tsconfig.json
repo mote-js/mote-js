@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    // `node scripts/build.ts` strips types in place, so the scripts import each other by `.ts` — nothing is emitted to check against.
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "extends": "../../tsconfig.base.json",
+  "include": ["scripts/**/*.ts", "src/**/*.ts"]
+}

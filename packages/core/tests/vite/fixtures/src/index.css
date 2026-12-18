@@ -1,0 +1,11 @@
+/* Глобальный stylesheet проекта (7.2): ни одного маркера, действует на весь документ. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}

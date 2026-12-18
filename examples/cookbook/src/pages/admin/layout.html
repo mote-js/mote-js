@@ -1,0 +1,18 @@
+<div class="admin">
+  <header class="admin-bar">
+    <strong>Админка</strong>
+    <span class="who" m-if="data?.cook">Вошёл: {data.cook}</span>
+    <form class="tools" method="post" action="/admin" onsubmit="exit" m-if="data?.cook">
+      <input type="hidden" name="_logout" value="1">
+      <button type="submit">Выйти</button>
+    </form>
+  </header>
+
+  <nav class="admin-nav">
+    <a href="/admin" m-link>Рецепты</a>
+    <a href="/admin/new" m-link>Новый рецепт</a>
+    <a href="/" m-link>На сайт</a>
+  </nav>
+
+  <div class="admin-body" m-outlet></div>
+</div>

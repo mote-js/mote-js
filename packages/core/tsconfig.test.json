@@ -1,12 +1,15 @@
 {
+  "compilerOptions": {
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "sourceMap": false
+  },
+  // Фикстуры — вход тип-проверки шаблонов, а не код тестов: у них свои опции в своём `tsconfig.json`,
+  // и проверка проекта не должна их судить. `tests/vite/tmp` — проекты, которые тесты пишут на диск.
+  "exclude": ["tests/vite/fixtures", "tests/vite/tmp"],
   // Типизация тестов: сборка (`tsconfig.json`) трогает только `src`, а редактору и
   // проверке типов файлы `tests/**` нужны с теми же опциями базы.
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "noEmit": true,
-    "declaration": false,
-    "declarationMap": false,
-    "sourceMap": false
-  },
   "include": ["tests"]
 }

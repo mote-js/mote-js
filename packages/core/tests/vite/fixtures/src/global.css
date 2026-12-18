@@ -1,0 +1,17 @@
+/* Глобальный лист по имени (7.2): маркера у него нет ни в селекторах, ни в разметке. */
+:root {
+  --paper: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font:
+    16px / 1.6 system-ui,
+    sans-serif;
+  color: #26221d;
+  background: var(--paper);
+}

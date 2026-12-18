@@ -1,5 +1,15 @@
 tmp/
 node_modules/
 dist/
+dist-tarballs/
+build/
 *.tsbuildinfo
 *.log
+
+# База пилота и его локальная конфигурация: и то, и другое появляется на машине само (9).
+examples/cookbook/data/
+.env
+.env.local
+
+# AGENTS.md перегоняется из packages/conventions/agents/RULES.md через `conventions setup-agents`.
+AGENTS.md

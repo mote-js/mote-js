@@ -1,0 +1,14 @@
+<!-- Шаблона достаточно, чтобы тип-проверка увидела каждую переменную области видимости в деле. -->
+<section class="recipe {tone}">
+  <h1>{title}</h1>
+  <p m-if="author">Автор: {author.name}</p>
+  <p m-else>Автор не указан</p>
+  <span>{MAX_STEPS}</span>
+  <ol>
+    <li m-for="(step, index) of steps" m-key="step.id">{formatStep(index, step.text)}</li>
+  </ol>
+  <p m-if="steps.length > MAX_STEPS">{total} {label}</p>
+  <a href="/recipes/{slug}">{props.title}</a>
+  <button type="submit" onclick="save" disabled="{done}">{done ? 'Готово' : 'Сохранить'}</button>
+  <input value="{title}">
+</section>

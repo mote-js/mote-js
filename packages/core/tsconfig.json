@@ -1,8 +1,9 @@
 {
-  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
+    "noEmit": true,
+    "rootDir": "."
   },
-  "include": ["src"]
+  "exclude": ["dist", "tests/vite/fixtures"],
+  "extends": "../../tsconfig.base.json",
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

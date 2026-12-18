@@ -1,39 +1,37 @@
 {
-  "name": "@mote-js/core",
-  "version": "0.1.0",
-  "description": "Lightweight web framework: signals, an isomorphic renderer, file-based routing, SSR/SSG on Vite.",
-  "type": "module",
-  "license": "MIT",
   "author": "Andrey Efimov",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "dist",
-    "src",
-    "LICENSE"
-  ],
-  "sideEffects": false,
-  "engines": {
-    "node": ">=24"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/mote-js/mote-js.git",
-    "directory": "packages/core"
-  },
   "bugs": {
     "url": "https://github.com/mote-js/mote-js/issues"
   },
+  "dependencies": {
+    "htmlparser2": "12.0.0",
+    "postcss": "8.5.34",
+    "postcss-selector-parser": "7.2.1"
+  },
+  "description": "Lightweight web framework: signals, an isomorphic renderer, file-based routing, SSR/SSG on Vite.",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./package.json": "./package.json",
+    "./server": {
+      "import": "./dist/server/index.js",
+      "types": "./dist/server/index.d.ts"
+    },
+    "./vite": {
+      "import": "./dist/vite/index.js",
+      "types": "./dist/vite/index.d.ts"
+    }
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "LICENSE"
+  ],
   "homepage": "https://github.com/mote-js/mote-js#readme",
   "keywords": [
     "framework",
@@ -42,9 +40,37 @@
     "ssr",
     "vite"
   ],
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "name": "@mote-js/core",
+  "peerDependencies": {
+    "typescript": ">=5.4 <6",
+    "vite": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "directory": "packages/core",
+    "type": "git",
+    "url": "git+https://github.com/mote-js/mote-js.git"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build",
-    "test": "vitest run"
-  }
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.2.0"
 }

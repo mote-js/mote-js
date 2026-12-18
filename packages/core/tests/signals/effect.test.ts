@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { effect, onCleanup, signal, untrack } from '../../src/signals/index.js';
+
 import type { Effect } from '../../src/signals/index.js';
 
 describe('effect', () => {
   it('выполняется сразу и при изменении зависимости', () => {
     const count = signal(0);
-    const runs = vi.fn();
-    effect(() => runs(count.get()));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(count.get());
+    });
 
     expect(runs).toHaveBeenCalledTimes(1);
     count.set(1);
@@ -46,7 +50,9 @@ describe('effect', () => {
     const first = signal(1);
     const second = signal(2);
     const seen: number[] = [];
-    effect(() => seen.push(useFirst.get() ? first.get() : second.get()));
+    effect(() => {
+      seen.push(useFirst.get() ? first.get() : second.get());
+    });
 
     second.set(20);
     expect(seen).toEqual([1]);
@@ -64,7 +70,9 @@ describe('effect', () => {
     const runs: string[] = [];
     const stop = effect(() => {
       const level = outer.get();
-      effect(() => runs.push(`${level}${inner.get()}`));
+      effect(() => {
+        runs.push(`${level}${inner.get()}`);
+      });
     });
 
     outer.set(1);
@@ -92,7 +100,7 @@ describe('effect', () => {
   });
 
   it('эффект без зависимостей выполняется один раз', () => {
-    const runs = vi.fn();
+    const runs = vi.fn<(...args: unknown[]) => void>();
     const count = signal(0);
     effect(runs);
     count.set(1);
@@ -101,8 +109,10 @@ describe('effect', () => {
 
   it('untrack читает значение без подписки', () => {
     const count = signal(0);
-    const runs = vi.fn();
-    effect(() => runs(untrack(() => count.get())));
+    const runs = vi.fn<(...args: unknown[]) => void>();
+    effect(() => {
+      runs(untrack(() => count.get()));
+    });
 
     count.set(1);
     expect(runs).toHaveBeenCalledTimes(1);
@@ -113,12 +123,16 @@ describe('effect', () => {
     const count = signal(0);
     let looping = false;
     const stop: Effect = effect(() => {
-      if (looping) count.set(count.get() + 1);
-      else void count.get();
+      const seen = count.get();
+      if (looping) {
+        count.set(seen + 1);
+      }
     });
 
     looping = true;
-    expect(() => count.set(count.get() + 1)).toThrowError(/E_EFFECT_LOOP/);
+    expect(() => {
+      count.set(count.get() + 1);
+    }).toThrow(/E_EFFECT_LOOP/);
     // Узел остался помеченным: снимаем его, иначе следующая сборка очереди повторит цикл.
     stop.dispose();
   });

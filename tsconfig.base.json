@@ -1,17 +1,20 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "declaration": true,
+    "declarationMap": true,
+    // `typescript` and `vite` are CommonJS packages imported from ESM sources: the default import is
+    // what Node and Rollup both give, and this flag is what lets TypeScript write it.
+    "esModuleInterop": true,
+    "isolatedModules": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "verbatimModuleSyntax": true,
-    "isolatedModules": true,
-    "declaration": true,
     "newLine": "lf",
-    "declarationMap": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
     "sourceMap": true,
-    "skipLibCheck": true
+    "strict": true,
+    "target": "ES2022",
+    "verbatimModuleSyntax": true
   }
 }

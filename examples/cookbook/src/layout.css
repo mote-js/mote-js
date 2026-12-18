@@ -1,0 +1,22 @@
+/*
+ * Лист обёртки (4, 7.1).
+ *
+ * `src/layout.css` — stylesheet уровня лэйаута: рядом лежит `src/layout.html`, поэтому папка `src` скоупит
+ * оба одним маркером, и `.layout` ниже становится `.layout[data-m-…]`, который находит корень обёртки (7.1). Это
+ * не глобальный лист — глобальным делает только имя `global.css` (7.2). Каркас сайта живёт здесь, а шапка и
+ * подвал уехали в свои компоненты со своими листами: обёртка отвечает за колонку и за область страницы.
+ */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+}
+
+.layout__page {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 62rem;
+  padding: 2rem clamp(1rem, 5vw, 3rem);
+  margin: 0 auto;
+}

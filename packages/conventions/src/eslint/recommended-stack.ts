@@ -1,0 +1,302 @@
+import js from '@eslint/js';
+import markdown from '@eslint/markdown';
+import { type CreateMoteEslintStackOptions, createMoteEslintStack } from '@mote-js/eslint-plugin';
+import jsdoc from 'eslint-plugin-jsdoc';
+import perfectionist from 'eslint-plugin-perfectionist';
+import unicorn from 'eslint-plugin-unicorn';
+import unusedImports from 'eslint-plugin-unused-imports';
+import globals from 'globals';
+import ts from 'typescript-eslint';
+
+import type { Linter } from 'eslint';
+
+type RecommendedEslintStackOptions = {
+  capabilities?: CreateMoteEslintStackOptions['capabilities'];
+  isCI?: boolean;
+  messagesLocale?: CreateMoteEslintStackOptions['messagesLocale'];
+  rules?: Record<string, Linter.RuleEntry>;
+  /** Values forwarded to the `@mote-js` layer of the stack. */
+  stackOptions?: CreateMoteEslintStackOptions;
+};
+
+export function createRecommendedEslintStack(options: RecommendedEslintStackOptions = {}): Linter.Config[] {
+  const isCI =
+    options.isCI ??
+    (process.env.CI === 'true' ||
+      (process.env.npm_lifecycle_event ?? '').includes('build') ||
+      (process.env.npm_lifecycle_event ?? '').includes('lint'));
+
+  const messagesLocale = options.messagesLocale ?? 'en';
+  const capabilities = options.capabilities ?? { hygiene: 'recommended' };
+  const stackRules = options.rules ?? {};
+
+  return [
+    js.configs.recommended,
+    ...ts.configs.strictTypeChecked,
+    ...markdown.configs.processor,
+
+    {
+      languageOptions: {
+        globals: { ...globals.browser, ...globals.node },
+      },
+    },
+
+    {
+      plugins: {
+        jsdoc,
+        unicorn,
+        'unused-imports': unusedImports,
+      },
+    },
+
+    {
+      rules: {
+        '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+        '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
+        '@typescript-eslint/explicit-function-return-type': ['error', { allowExpressions: true }],
+        // Off by design, not by omission. `noUncheckedIndexedAccess` is on, so every `parts[i]` comes back as
+        // `T | undefined` even inside a loop the code just bounded by `parts.length`, and the honest way to
+        // say "this index is in range" is the postfix `!` — a guard branch would turn a real bug into a
+        // passing no-op. The rule also cannot serve as a lie detector while the same stack lets `as` state
+        // the same thing in a longer spelling, which the DOM and AST layers of this stack use freely.
+        '@typescript-eslint/no-non-null-assertion': 'off',
+        '@typescript-eslint/no-unused-vars': 'off',
+        '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+        complexity: ['error', 15],
+        'consistent-return': 'error',
+        curly: ['error', 'all'],
+        'default-case-last': 'error',
+        eqeqeq: 'error',
+        'func-style': ['error', 'declaration', { allowArrowFunctions: true }],
+        'guard-for-in': 'error',
+        // `_` is the placeholder the unused-variable patterns below allow: a name shorter than the floor is
+        // exactly how an intentionally unused parameter is written, so the length floor must not reject it.
+        // `a`/`b` are the comparator pair of `sort`, `c` is one character of a scanned string — both are
+        // read better short than renamed to something the surrounding loop has to spell out twice.
+        'id-length': ['error', { exceptions: ['_', 'a', 'b', 'c', 'i', 'j', 'k'], min: 2 }],
+        'jsdoc/no-types': 'error',
+        'jsdoc/require-param-type': 'off',
+        'jsdoc/require-returns-type': 'off',
+        'max-params': ['error', 5],
+        'no-console': [isCI ? 'error' : 'off', { allow: ['error', 'info', 'warn'] }],
+        'no-debugger': isCI ? 'error' : 'off',
+        'no-dupe-keys': 'error',
+        // Off by design, not by omission. The import layout of this stack puts `import type { … }` in a
+        // group of its own, so a module legitimately appears twice — and the rule cannot see the split
+        // (its type-aware twin was dropped in typescript-eslint v8). Two *value* imports of one module
+        // are what the rule would catch, and the formatter already merges those.
+        'no-duplicate-imports': 'off',
+        'no-else-return': 'error',
+        'no-empty': ['error', { allowEmptyCatch: true }],
+        'no-empty-function': ['error', { allow: ['arrowFunctions'] }],
+        'no-extra-boolean-cast': 'error',
+        'no-implicit-coercion': 'error',
+        'no-inner-declarations': 'error',
+        'no-labels': 'error',
+        'no-lone-blocks': 'error',
+        'no-lonely-if': 'error',
+        'no-negated-condition': 'error',
+        'no-nested-ternary': 'error',
+        'no-new': 'error',
+        'no-new-wrappers': 'error',
+        'no-restricted-globals': ['error', { message: 'Use Number.isNaN instead.', name: 'isNaN' }],
+        'no-return-assign': ['error', 'always'],
+        'no-self-compare': 'error',
+        'no-undef': 'off',
+        'no-unneeded-ternary': 'error',
+        'no-unused-vars': 'off',
+        'no-useless-catch': 'error',
+        'no-useless-concat': 'error',
+        'no-useless-rename': 'error',
+        'no-useless-return': 'error',
+        'no-var': 'error',
+        'object-shorthand': ['error', 'always', { avoidExplicitReturnArrows: true }],
+        'one-var': ['error', 'never'],
+        'prefer-const': 'error',
+        // Only the object shape: `const [first] = list` hides which slot is taken and reads worse than
+        // `list[0]` under `noUncheckedIndexedAccess`, while `({ name } = item)` states the field it wants.
+        'prefer-destructuring': [
+          'error',
+          { AssignmentExpression: { array: false, object: true }, VariableDeclarator: { array: false, object: true } },
+        ],
+        'prefer-exponentiation-operator': 'error',
+        'prefer-rest-params': 'error',
+        'prefer-spread': 'error',
+        'prefer-template': 'error',
+        'sort-vars': 'off',
+        'unicorn/consistent-function-scoping': 'error',
+        'unicorn/error-message': 'error',
+        'unicorn/filename-case': ['error', { cases: { kebabCase: true } }],
+        'unicorn/no-instanceof-builtins': 'error',
+        'unicorn/no-useless-promise-resolve-reject': 'error',
+        'unicorn/no-useless-spread': 'error',
+        'unicorn/no-zero-fractions': 'error',
+        'unicorn/prefer-node-protocol': 'error',
+        'unicorn/prefer-number-properties': 'error',
+        'unicorn/prefer-string-replace-all': 'error',
+        'unicorn/prefer-string-slice': 'error',
+        'unused-imports/no-unused-imports': 'error',
+        'unused-imports/no-unused-vars': [
+          'error',
+          {
+            argsIgnorePattern: '^_',
+            caughtErrorsIgnorePattern: '^_',
+            varsIgnorePattern: '^_',
+          },
+        ],
+        yoda: 'error',
+      },
+    },
+
+    {
+      files: ['**/*.ts', '**/*.js', '**/*.mjs'],
+      // Build scripts and config files run under Node without a `tsc` project: type-aware linting
+      // has nothing to ask them, so the project service is not enabled for them at all.
+      ignores: [
+        '**/*.config.ts',
+        '**/*.config.js',
+        '**/*.config.mjs',
+        '**/*.d.ts',
+        '**/bin/**/*.js',
+        '**/bin/**/*.mjs',
+        '**/nano-staged.js',
+      ],
+      languageOptions: {
+        parserOptions: {
+          projectService: true,
+        },
+      },
+      rules: {
+        'no-restricted-syntax': [
+          'error',
+          {
+            message: 'No default exports in pure TS/JS modules. Use named exports with export { } at the end.',
+            selector: 'ExportDefaultDeclaration',
+          },
+          {
+            message: 'No inline export const in pure TS/JS modules. Export via the export { } block at the end.',
+            selector: 'ExportNamedDeclaration > VariableDeclaration',
+          },
+          {
+            message: 'Top-level callables must be function declarations, not const-bound arrows.',
+            selector:
+              "Program > VariableDeclaration[kind='const'] > VariableDeclarator[init.type='ArrowFunctionExpression']",
+          },
+        ],
+        // Only the type-aware twin is configured: the base rule cannot see a `Promise`-returning signature
+        // and so reports an `async` that the contract asked for. The twin reads types and stays quiet for
+        // the shapes the base rule gets wrong; where even it bites — a test double mirroring an awaited
+        // API — the exemption is stated once, for tests, below.
+        'require-await': 'off',
+      },
+    },
+
+    {
+      files: ['**/*.js', '**/*.mjs'],
+      ignores: ['**/*.md/**'],
+      rules: {
+        '@typescript-eslint/explicit-function-return-type': 'off',
+        'jsdoc/no-types': 'off',
+        'no-undef': 'error',
+      },
+    },
+
+    perfectionist.configs['recommended-natural'],
+
+    {
+      rules: {
+        'perfectionist/sort-exports': 'off',
+        'perfectionist/sort-import-attributes': 'off',
+        'perfectionist/sort-imports': 'off',
+        'perfectionist/sort-named-exports': 'off',
+        'perfectionist/sort-named-imports': 'off',
+        'perfectionist/sort-objects': [
+          'error',
+          {
+            type: 'unsorted',
+            useConfigurationIf: {
+              objectType: 'non-destructured',
+            },
+          },
+          {
+            order: 'asc',
+            type: 'natural',
+            useConfigurationIf: {
+              objectType: 'destructured',
+            },
+          },
+        ],
+      },
+    },
+
+    ...createMoteEslintStack({
+      ...options.stackOptions,
+      capabilities,
+      messagesLocale,
+      rules: stackRules,
+    }),
+
+    {
+      // Documentation samples show the shape a consumer writes: a flat config is
+      // `export default`, so the module-export canon of source files does not apply to a fence.
+      ...ts.configs.disableTypeChecked,
+      files: ['**/*.md/*.js', '**/*.md/*.ts'],
+      rules: {
+        ...ts.configs.disableTypeChecked.rules,
+        'no-restricted-syntax': 'off',
+      },
+    },
+
+    {
+      files: [
+        '**/*.config.js',
+        '**/*.config.ts',
+        '**/bin/**/*.js',
+        '**/bin/**/*.mjs',
+        '**/nano-staged.js',
+        'vite.config.ts',
+      ],
+      ...ts.configs.disableTypeChecked,
+    },
+
+    {
+      files: ['**/*.test.ts', '**/tests/**', '**/__tests__/**'],
+      languageOptions: { globals: globals.vitest },
+      // A test states one behaviour and is read top to bottom: its fixtures are local, its helpers are
+      // private, and nothing outside the file consumes their names or their signatures. The rules below
+      // protect a surface a test does not have, and where they bite they buy a rename that makes the
+      // assertion harder to follow — so the file keeps the vocabulary of the behaviour it proves.
+      rules: {
+        '@typescript-eslint/explicit-function-return-type': 'off',
+        // A test double is written against a contract the code under test suspends on — `fetch`, a
+        // `Response`, a loader — and the `async` that mirrors it is the point rather than an oversight:
+        // it keeps the stub shaped like the real thing even when this answer needs no waiting. The rule
+        // cannot see that contract, so the exemption belongs to the file, not to each stub.
+        '@typescript-eslint/require-await': 'off',
+        'id-length': 'off',
+        // Helper callables stay arrow-bound: hoisting is worthless when the helper is read once, and the
+        // arrow keeps it next to the fixture it belongs to.
+        'no-restricted-syntax': [
+          'error',
+          {
+            message: 'No default exports in pure TS/JS modules. Use named exports with export { } at the end.',
+            selector: 'ExportDefaultDeclaration',
+          },
+          {
+            message: 'No inline export const in pure TS/JS modules. Export via the export { } block at the end.',
+            selector: 'ExportNamedDeclaration > VariableDeclaration',
+          },
+        ],
+        // A helper inside a `describe` body reads as part of the fixture, and the rule cannot tell it from a
+        // needless nesting: it asks for a hoist to module scope, which moves the helper away from the case it
+        // belongs to and makes a shared name out of a private one.
+        'unicorn/consistent-function-scoping': 'off',
+      },
+    },
+
+    {
+      files: ['**/*.d.ts'],
+      ...ts.configs.disableTypeChecked,
+    },
+  ];
+}

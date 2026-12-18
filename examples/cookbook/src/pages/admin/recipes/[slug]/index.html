@@ -1,0 +1,63 @@
+<article m-if="data">
+  <h1>Правка: {data.draft.title}</h1>
+
+  <p class="tools">
+    <a href="/recipes/{data.draft.slug}" m-link>Открыть на сайте</a>
+    <a href="/admin" m-link>К списку</a>
+  </p>
+
+  <p class="problem" m-if="data.problem">{data.problem}</p>
+  <p class="note" m-if="data.note">{data.note}</p>
+
+  <form method="post" action="/admin/recipes/{data.draft.slug}" onsubmit="save">
+    <div class="pair">
+      <label class="field">
+        <span>Название</span>
+        <input name="title" value="{data.draft.title}" required>
+      </label>
+      <label class="field">
+        <span>Адрес — правится только через создание нового</span>
+        <input name="slug" value="{data.draft.slug}" disabled>
+      </label>
+    </div>
+
+    <label class="field">
+      <span>Описание в одно предложение</span>
+      <input name="description" value="{data.draft.description}">
+    </label>
+
+    <div class="pair">
+      <label class="field">
+        <span>Минут</span>
+        <input name="minutes" type="number" min="1" value="{data.draft.minutes}">
+      </label>
+      <label class="field">
+        <span>Сложность</span>
+        <select name="difficulty">
+          <option
+            m-for="one of DIFFICULTIES"
+            m-key="one"
+            value="{one}"
+            m-bind="{ selected: one === data?.draft.difficulty }"
+          >
+            {DIFFICULTY[one]}
+          </option>
+        </select>
+      </label>
+    </div>
+
+    <label class="field">
+      <span>Теги через запятую</span>
+      <input name="tags" value="{data.draft.tagsText}">
+    </label>
+
+    <label class="field">
+      <span>Шаги, по одному в строке</span>
+      <textarea name="steps">{data.draft.stepsText}</textarea>
+    </label>
+
+    <div class="tools">
+      <button type="submit">Сохранить</button>
+    </div>
+  </form>
+</article>

@@ -1,0 +1,13 @@
+{
+  // Опции для тип-проверки фикстур: виртуальный файл генерируется рядом с `.html`, и Language Service
+  // берёт настройки отсюда. Отдельный конфиг нужен, чтобы проверка шаблонов не зависела от сборки пакета.
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022"
+  },
+  "include": ["."]
+}

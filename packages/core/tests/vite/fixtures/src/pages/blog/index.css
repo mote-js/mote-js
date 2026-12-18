@@ -1,0 +1,16 @@
+/* Свой stylesheet папки blog: 7.1 даёт ему маркер этой же папки. */
+.card {
+  padding: 1rem;
+}
+
+.card .title {
+  color: blue;
+}
+
+:hover .card {
+  cursor: pointer;
+}
+
+:global(.dark) .card {
+  color: #fff;
+}

@@ -6,7 +6,10 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
   test: {
-    include: ['tests/**/*.test.ts'],
     environment: 'node',
+    include: ['tests/**/*.test.ts'],
+    // Проверка типов поднимает Language Service на каждый тест: пяти секунд по умолчанию на это
+    // не хватает, и на нагруженной машине тест падает по таймауту.
+    testTimeout: 30_000,
   },
 });

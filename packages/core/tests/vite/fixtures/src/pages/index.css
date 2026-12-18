@@ -1,0 +1,17 @@
+/* Второй stylesheet второй папки: то же имя класса, другой скоуп (7.1). */
+.card {
+  padding: 2rem;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loader {
+  animation: spin 1s linear infinite;
+}

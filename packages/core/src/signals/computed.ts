@@ -18,8 +18,8 @@ import { Computation, nextVersion, refresh, trackRead } from './graph.js';
  * stack breaks.
  */
 export class Computed<T> extends Computation {
-  private value!: T;
   private evaluated = false;
+  private value!: T;
 
   constructor(private readonly fn: () => T) {
     super();
@@ -38,13 +38,6 @@ export class Computed<T> extends Computation {
     return this.value;
   }
 
-  private resolve(): void {
-    if (this.running) throw new MoteError('E_CYCLE_DETECTED');
-    // The first read always computes; after that the graph decides by version.
-    if (!this.evaluated) this.recompute();
-    else if (this.dirty) refresh(this);
-  }
-
   /** @internal */
   recompute(): void {
     const end = this.beginRun();
@@ -57,10 +50,24 @@ export class Computed<T> extends Computation {
       const changed = !this.evaluated || !Object.is(next, this.value);
       this.value = next;
       this.evaluated = true;
-      if (changed) this.version = nextVersion();
+      if (changed) {
+        this.version = nextVersion();
+      }
     } finally {
       this.running = false;
       end();
+    }
+  }
+
+  private resolve(): void {
+    if (this.running) {
+      throw new MoteError('E_CYCLE_DETECTED');
+    }
+    // The first read always computes; after that the graph decides by version.
+    if (!this.evaluated) {
+      this.recompute();
+    } else if (this.dirty) {
+      refresh(this);
     }
   }
 }

@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": false,
+    "outDir": "build",
+    "rootDir": "src",
+    "skipLibCheck": true,
+    "target": "ES2024",
+    "types": ["node"]
+  },
+  "exclude": ["src/cli/**"],
+  "include": ["src/eslint/**/*.ts", "src/postcss/**/*.ts", "src/stylelint/**/*.ts", "types/**/*.d.ts"],
+  "references": [
+    { "path": "../eslint-plugin/tsconfig.build.json" },
+    { "path": "../stylelint-plugin/tsconfig.build.json" }
+  ]
+}

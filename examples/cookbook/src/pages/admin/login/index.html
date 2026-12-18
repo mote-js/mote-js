@@ -1,0 +1,14 @@
+<h1>Вход</h1>
+<p class="lead">
+  Пароль лежит в <code>.env</code> рядом с проектом — для пилота это одно слово, а не настоящая авторизация.
+</p>
+
+<p class="problem" m-if="data?.problem">{data.problem}</p>
+
+<form method="post" action="/admin/login" onsubmit="save" class="tools">
+  <label class="field">
+    <span>Пароль</span>
+    <input type="password" name="password" autocomplete="current-password" required>
+  </label>
+  <button type="submit">Войти</button>
+</form>

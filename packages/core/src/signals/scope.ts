@@ -4,24 +4,34 @@ import { MoteError } from '../err-code/index.js';
 export type Cleanup = () => void;
 
 /** Anything that can be disposed: an effect, a nested scope. */
-export interface Disposable {
+export type Disposable = {
   dispose(): void;
-}
+};
 
 /**
  * The current owner of newly created computations. Set for the duration of `Scope.run` and for
  * the duration of an effect or computed run — that is how child effects live exactly as long as
  * the run that created them.
  */
-let activeScope: Scope | null = null;
+let activeScope: null | Scope = null;
+
+/**
+ * A new ownership region. Inside somebody else's `run` (or an effect body) it attaches to the
+ * current owner and dies with it; outside any owner it lives until its own `dispose`.
+ */
+export function createScope(): Scope {
+  const scope = new Scope();
+  activeScope?.adopt(scope);
+  return scope;
+}
 
 /** @internal */
-export function getActiveScope(): Scope | null {
+export function getActiveScope(): null | Scope {
   return activeScope;
 }
 
 /** @internal */
-export function setActiveScope(scope: Scope | null): void {
+export function setActiveScope(scope: null | Scope): void {
   activeScope = scope;
 }
 
@@ -33,24 +43,44 @@ export function setActiveScope(scope: Scope | null): void {
  * `dispose` reaches the grandchildren.
  */
 export class Scope implements Disposable {
-  /** @internal */ readonly children = new Set<Disposable>();
   /** @internal */ callbacks: Cleanup[] = [];
-  /** @internal */ parent: Scope | null = null;
-  disposed = false;
+  /** @internal */ readonly children = new Set<Disposable>();
+  /** @internal */ disposed = false;
+  parent: null | Scope = null;
 
-  /**
-   * Runs `fn` with this scope as the owner of everything created inside. Nesting is restored in
-   * `finally`, so an exception never leaves the context shifted.
-   */
-  run<T>(fn: (scope: Scope) => T): T {
-    if (this.disposed) throw new MoteError('E_DISPOSED', { method: 'run' });
-    const prev = activeScope;
-    activeScope = this;
-    try {
-      return fn(this);
-    } finally {
-      activeScope = prev;
+  /** @internal */
+  adopt(child: Disposable): void {
+    if (child === this) {
+      return;
     }
+    this.children.add(child);
+    if (child instanceof Scope) {
+      child.parent = this;
+    }
+  }
+
+  /** Idempotent: child computations first, then the scope's own callbacks. */
+  dispose(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+
+    const children = [...this.children];
+    this.children.clear();
+    for (const child of children) {
+      child.dispose();
+    }
+
+    const { callbacks } = this;
+    this.callbacks = [];
+    for (let i = callbacks.length - 1; i >= 0; i--) {
+      callbacks[i]!();
+    }
+
+    const { parent } = this;
+    this.parent = null;
+    parent?.children.delete(this);
   }
 
   /**
@@ -65,38 +95,20 @@ export class Scope implements Disposable {
     this.callbacks.push(fn);
   }
 
-  /** @internal */
-  adopt(child: Disposable): void {
-    if (child === this) return;
-    this.children.add(child);
-    if (child instanceof Scope) child.parent = this;
+  /**
+   * Runs `fn` with this scope as the owner of everything created inside. Nesting is restored in
+   * `finally`, so an exception never leaves the context shifted.
+   */
+  run<T>(fn: (scope: Scope) => T): T {
+    if (this.disposed) {
+      throw new MoteError('E_DISPOSED', { method: 'run' });
+    }
+    const prev = getActiveScope();
+    setActiveScope(this);
+    try {
+      return fn(this);
+    } finally {
+      setActiveScope(prev);
+    }
   }
-
-  /** Idempotent: child computations first, then the scope's own callbacks. */
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-
-    const children = [...this.children];
-    this.children.clear();
-    for (const child of children) child.dispose();
-
-    const callbacks = this.callbacks;
-    this.callbacks = [];
-    for (let i = callbacks.length - 1; i >= 0; i--) callbacks[i]!();
-
-    const parent = this.parent;
-    this.parent = null;
-    parent?.children.delete(this);
-  }
-}
-
-/**
- * A new ownership region. Inside somebody else's `run` (or an effect body) it attaches to the
- * current owner and dies with it; outside any owner it lives until its own `dispose`.
- */
-export function createScope(): Scope {
-  const scope = new Scope();
-  activeScope?.adopt(scope);
-  return scope;
 }

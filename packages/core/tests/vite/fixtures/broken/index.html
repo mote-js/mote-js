@@ -1,0 +1,11 @@
+<!-- Каждое выражение здесь сломано по-своему; проверяется, что позиция возвращается в .html. -->
+<div>
+  <p>{author.name}</p>
+  <p>{steps.nonexistent}</p>
+  <p>{nonsense()}</p>
+  <ul>
+    <li m-for="step of total" m-key="step.text">{step.text}</li>
+  </ul>
+  <span>{total +}</span>
+  <em m-for="step of steps" m-key="step.missing">{step.text}</em>
+</div>

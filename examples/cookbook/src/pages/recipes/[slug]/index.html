@@ -1,0 +1,27 @@
+<article class="recipe" m-if="data">
+  <h1>{data.recipe.title}</h1>
+  <p class="lead">{data.recipe.description}</p>
+
+  <div class="facts">
+    <div>{minutesText(data.recipe.minutes)}</div>
+    <div>{DIFFICULTY[data.recipe.difficulty]}</div>
+    <div>
+      <time datetime="{dateText(data.recipe.createdAt)}">{dateText(data.recipe.createdAt)}</time>
+    </div>
+  </div>
+
+  <h2>Как готовить</h2>
+  <ol class="steps">
+    <li m-for="(one, i) of data.recipe.steps" m-key="i">{one}</li>
+  </ol>
+
+  <ul class="tags">
+    <li m-for="one of data.recipe.tags" m-key="one"><a href="/recipes?tag={one}" m-link>{one}</a></li>
+  </ul>
+
+  <nav class="near">
+    <a m-if="data.prev" href="/recipes/{data.prev.slug}" m-link>← {data.prev.title}</a>
+    <a m-if="data.next" href="/recipes/{data.next.slug}" m-link>{data.next.title} →</a>
+    <a href="/recipes" m-link>Все рецепты</a>
+  </nav>
+</article>

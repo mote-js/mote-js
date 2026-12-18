@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+
 import { ERROR_MESSAGES, isMoteError, isMoteErrorCode, MoteError } from '../../src/err-code/index.js';
+
 import type { MoteErrorCode } from '../../src/err-code/index.js';
 
 describe('MoteError', () => {
@@ -43,6 +45,6 @@ describe('MoteError', () => {
     expect(err.message).toContain('unknown error code');
     // Экземпляр проходит по классу; подделка с тем же именем и чужим кодом — нет.
     expect(isMoteError(err)).toBe(true);
-    expect(isMoteError({ name: 'MoteError', code: 'E_NOT_IN_REGISTRY' })).toBe(false);
+    expect(isMoteError({ code: 'E_NOT_IN_REGISTRY', name: 'MoteError' })).toBe(false);
   });
 });

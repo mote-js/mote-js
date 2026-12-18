@@ -2,14 +2,19 @@
 
 Лёгкий веб-фреймворк: сигналы, изоморфный рендер без виртуального DOM, файловый роутер, SSR/SSG на Vite.
 
-Публикуется один пакет — [`@mote-js/core`](https://www.npmjs.com/package/@mote-js/core). npm-организация и GitHub-организация — обе `mote-js`, репозиторий — `mote-js/mote-js`.
+Репозиторий публикует пять пакетов скоупа `@mote-js`. npm-организация и GitHub-организация — обе `mote-js`, репозиторий — `mote-js/mote-js`.
 
 ## Структура
 
-- `packages/core` — единственный публикуемый пакет: `@mote-js/core`, `@mote-js/core/server`, `@mote-js/core/vite`. Модули (`signals`, `renderer`, `router`, `server`, `vite`) — папки внутри него, создаются на своём шаге плана. Шаг 2 (сигналы) реализован.
-- `packages/tooling` — приватный тулинг (`@mote-js/tooling`): линтеры, генерация справочника правил, публикация. В реестр не идёт.
+- `packages/core` — сам фреймворк, `@mote-js/core` с подпутями `./server` и `./vite`. Модули (`signals`, `renderer`, `router`, `server`, `vite`) — папки внутри пакета, отдельных пакетов под них не заводится.
+- `packages/sort-core` — `@mote-js/sort-core`, фреймворк-нейтральный движок упорядочивания: `mote-sort/module-order`, `mote-sort/declaration-spacing`, примитивы для авторов правил.
+- `packages/eslint-plugin` — `@mote-js/eslint-plugin`, `mote/*` hygiene-правила (`boolean-flag-naming`, `forbidden-filename-patterns`, `no-class-suffix-identifier`, `void-requires-catch`) и фабрика `createMoteEslintStack`.
+- `packages/stylelint-plugin` — `@mote-js/stylelint-plugin`, `mote-css/*` правила BEM и фабрика `createMoteCssStylelintConfig`.
+- `packages/conventions` — `@mote-js/conventions`, композитор: пресеты `./eslint` / `./stylelint` / `./postcss` / `./biome` / `./markdownlint`, `./agents/RULES.md`, бинарь `conventions` (`lint`, `md-lint`, `renew`, `setup-agents`, `setup-hooks`). Сам правил не содержит — только собирает чужие.
+- `packages/tooling` — приватный тулинг (`@mote-js/tooling`): скрипты репозитория (генерация справочника правил, публикация). В реестр не идёт.
+- `examples/cookbook` — приватный пилот на воркспейсе: кулинарный блог с публичной частью (SSG, `og:`-теги, JSON-LD `Recipe`, поиск по строке запроса) и админкой (сессия в middleware, CRUD через `mutate`). Строится тем же `@mote-js/core`, чем проверяется, что на фреймворке можно написать приложение, а не только пройти тесты.
 - `docs/` — документация; эталон синтаксиса — `docs/template-syntax.md`.
 
-Корневой манифест приватен: это контейнер воркспейсов, в реестр идёт только `packages/core`. Лицензия — MIT (`LICENSE`).
+Корневой манифест приватен: это контейнер воркспейсов, публикуется только содержимое `packages/*` под своими именами. Лицензия — MIT (`LICENSE`).
 
-Сборка: `npm ci`, затем `npm run build` / `npm test`. Node >= 24.
+Сборка: `npm ci`, затем `npm run build` / `npm test`. Пилот поднимается отдельно — `npm run dev -w examples/cookbook` (`examples/cookbook/README.md`). Node >= 24.
