@@ -100,13 +100,24 @@ describe('syncPnpmWorkspace', () => {
     expect(fs.readFileSync(workspacePath, 'utf-8')).toContain('- "@mote-js/sort-core@0.3.0"');
   });
 
-  it('сохраняет отступ записи и срезает компараторы диапазона', () => {
+  it('переносит некавыченную scoped-запись в кавышки доминирующего стиля и срезает компараторы', () => {
     const workspacePath = stageWorkspace(
       { devDependencies: { '@mote-js/sort-core': '^0.3.0' } },
-      'minimumReleaseAgeExclude:\n  - @mote-js/sort-core@0.2.0\n',
+      'minimumReleaseAgeExclude:\n  - "@mote-js/eslint-plugin@0.4.0"\n  - @mote-js/sort-core@0.2.0\n',
     );
     syncPnpmWorkspace(root);
-    expect(fs.readFileSync(workspacePath, 'utf-8')).toBe('minimumReleaseAgeExclude:\n  - @mote-js/sort-core@0.3.0\n');
+    expect(fs.readFileSync(workspacePath, 'utf-8')).toBe(
+      'minimumReleaseAgeExclude:\n  - "@mote-js/eslint-plugin@0.4.0"\n  - "@mote-js/sort-core@0.3.0"\n',
+    );
+  });
+
+  it('оставляет некавыченный не-scoped пин без кавычек', () => {
+    const workspacePath = stageWorkspace(
+      { dependencies: { eslint: '10.0.0' } },
+      'minimumReleaseAgeExclude:\n  - eslint@9.0.0\n',
+    );
+    syncPnpmWorkspace(root);
+    expect(fs.readFileSync(workspacePath, 'utf-8')).toBe('minimumReleaseAgeExclude:\n  - eslint@10.0.0\n');
   });
 
   it('не трогает чужие блоки и пакеты, отсутствующие в манифесте', () => {

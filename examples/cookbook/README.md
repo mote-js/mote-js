@@ -8,9 +8,9 @@
 ## Запуск
 
 ```sh
-npm run dev -w examples/cookbook       # http://localhost:5173
-npm run build -w examples/cookbook     # dist/client + dist/server
-npm run build:ssg -w examples/cookbook # плюс dist/public со статикой
+pnpm --filter example-cookbook run dev       # http://localhost:5173
+pnpm --filter example-cookbook run build     # dist/client + dist/server
+pnpm --filter example-cookbook run build:ssg # плюс dist/public со статикой
 ```
 
 Оба скрипта зовут `buildApp`/`createDevServer` из `@mote-js/core/vite` — ровно те же функции, что зовёт
@@ -85,8 +85,8 @@ npm run build:ssg -w examples/cookbook # плюс dist/public со статик�
 
 ## Как проверяется
 
-Своих тестов у пилота нет, поэтому `npm test` его пропускает и `tsc` пакета его не видит (у проекта своего
-`tsconfig.json` тоже нет — флаги живут в `tmp/typecheck-cookbook.mjs`). Зато `npm run build` в корне идёт
+Своих тестов у пилота нет, поэтому `pnpm test` его пропускает и `tsc` пакета его не видит (у проекта своего
+`tsconfig.json` тоже нет — флаги живут в `tmp/typecheck-cookbook.mjs`). Зато `pnpm run build` в корне идёт
 сквозь воркспейсы и собирает пилот вместе с пакетом. Остальная проверка — прогоны из корня репозитория:
 
 ```sh

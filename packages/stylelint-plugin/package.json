@@ -4,7 +4,9 @@
   },
   "description": "BEM and filename conventions for Stylelint.",
   "devDependencies": {
-    "@mote-js/tooling": "*"
+    "@mote-js/tooling": "*",
+    "postcss": "8.5.35",
+    "stylelint": "18.2.0"
   },
   "exports": {
     ".": "./build/index.js",

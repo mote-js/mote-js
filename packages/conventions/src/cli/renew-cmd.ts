@@ -9,6 +9,7 @@ import { buildInstallCommand, buildUpdateCommands, detectPackageManager } from '
 import { checkPeerRanges, syncPeerDependencies } from './helpers/peer-sync.js';
 import { readPackageJson } from './helpers/read-package-json.js';
 import { syncPnpmWorkspace, syncVersions, syncWorkflowPnpmVersion } from './helpers/sync.js';
+import { readWorkspaceNames } from './helpers/workspace-names.js';
 
 const EXCLUDES = ['typescript'];
 const USES_RE = /uses:\s+([\w-]+\/[\w.-]+)@([\w.-]+)/g;
@@ -65,9 +66,12 @@ function listDependencyNames(section: Record<string, string> | undefined): strin
 
 async function main(): Promise<void> {
   const manager = detectPackageManager(cwd);
+  // Workspace pins live on the release ritual: `--latest` would overwrite them with the registry
+  // newest, and a pin no longer matching the workspace version breaks the local link.
+  const workspaceNames = readWorkspaceNames(cwd);
   const updateCommands = buildUpdateCommands(manager, {
-    dependencies: listDependencyNames(pkg.dependencies),
-    devDependencies: listDependencyNames(pkg.devDependencies),
+    dependencies: listDependencyNames(pkg.dependencies).filter((name) => !workspaceNames.has(name)),
+    devDependencies: listDependencyNames(pkg.devDependencies).filter((name) => !workspaceNames.has(name)),
   });
 
   if (updateCommands.length > 0) {

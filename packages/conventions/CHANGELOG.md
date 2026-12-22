@@ -3,6 +3,34 @@
 All notable changes to `@mote-js/conventions` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.4.1] - 2026-12-23
+
+### Fixed
+
+- `renew` keeps the quote style of a `minimumReleaseAgeExclude` list: pnpm appends its own lines
+  unquoted, and YAML reads an unquoted scalar starting with `@` as an error, so a rewritten scoped
+  entry is wrapped in the quote style the list already uses.
+- `renew` skips workspace packages when raising dependencies: `--latest` overwrote the exact internal
+  pins with the registry newest, and a pin no longer matching the workspace version broke the local
+  link (`linkWorkspacePackages` links only an exact match).
+- Packages declare the type providers their sources import: `@types/estree` for `@mote-js/sort-core`,
+  `postcss` and `stylelint` for `@mote-js/stylelint-plugin` — a strict layout resolves nothing a
+  manifest does not declare.
+
+### Changed
+
+- `eslint-plugin-code-sort` pinned at 0.4.4: its mote-js template parser and the boolean
+  attribute dictionary now ship from `@mote-js/eslint-plugin` — one implementation instead of
+  two, so the boolean name dictionary cannot drift between packages. 0.4.4 also declares the
+  peer `minimatch >=11.0.0 <12`, the same range the plugin carries; `eslint >=10.14.0` brings
+  `minimatch ^11.0.5`, so resolution holds. Attribute groups are unchanged relative to 0.4.3.
+
+### Documentation
+
+- README on publication order: a runtime dependency on a package that ships later fixes the queue —
+  the consumer can only publish once the producer's registry version exists, and its pin must rise
+  in the same cycle; `publish --dry-run` surfaces exactly that before the push.
+
 ## [0.4.0] - 2026-12-22
 
 ### Changed

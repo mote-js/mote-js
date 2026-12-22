@@ -46,8 +46,7 @@ export type MiddlewareResult = null | Response | undefined | void;
 
 /** Anything the `middleware` field of a table entry or a server module may hold. */
 export type MiddlewareSource =
-  | ((context: MiddlewareContext, next: Next) => MiddlewareResult | Promise<MiddlewareResult>)
-  | Middleware;
+  ((context: MiddlewareContext, next: Next) => MiddlewareResult | Promise<MiddlewareResult>) | Middleware;
 
 /** Runs the rest of the chain and gives back whatever it answered with. */
 export type Next = () => Promise<Response>;

@@ -5,6 +5,12 @@ import { createLogger } from './log.js';
 import { type PackageJson, readPackageJson } from './read-package-json.js';
 import { toVersionSegment } from './version.js';
 
+/** One `minimumReleaseAgeExclude` entry, parsed into the parts the sync works with. */
+type ExcludeEntry = { dash: string; name: string; quote: string; version: string };
+
+/** The quote style a YAML list writes its scalars in. */
+type QuoteStyle = "'" | '"';
+
 const BIOME_SCHEMA_RE = /(\$schema"\s*:\s*"https:\/\/biomejs\.dev\/schemas\/)[^/"]+(\/schema\.json")/;
 
 /** One `minimumReleaseAgeExclude` entry: the dash with its indentation, an optional quote, `name@version`. */
@@ -15,6 +21,83 @@ const PNPM_PIN_RE = /(uses:\s+pnpm\/action-setup@[^\n]*\n\s+with:\s*\n\s+version
 
 const log = createLogger('sync');
 const warn = createLogger('sync', 'warn');
+
+/**
+ * Builds the replacement of an exclude entry: the declared version, wrapped in the quote style the
+ * list already uses when the entry arrived unquoted.
+ * @param entry Parsed exclude entry.
+ * @param pkg Manifest carrying the declared ranges.
+ * @param dominantQuote Quote style the list predominantly uses.
+ * @returns The rewritten line, or null when nothing about the entry changes.
+ */
+function buildRewrittenExcludeEntry(entry: ExcludeEntry, pkg: PackageJson, dominantQuote: QuoteStyle): null | string {
+  const declared = readVersion(pkg, entry.name);
+  if (!declared) {
+    return null;
+  }
+  const version = toVersionSegment(declared);
+  if (version === entry.version) {
+    return null;
+  }
+  // pnpm's own lines arrive unquoted; a scoped name without quotes breaks the YAML read.
+  const quote = !entry.quote && entry.name.startsWith('@') ? dominantQuote : entry.quote;
+  return `${entry.dash}${quote}${entry.name}@${version}${quote}`;
+}
+
+/**
+ * Counts the quote styles of the exclude entries and names the dominant one; an all-unquoted list
+ * falls back to single quotes.
+ * @param lines Workspace file lines.
+ * @returns The quote style the list predominantly uses.
+ */
+function countQuoteStyles(lines: string[]): QuoteStyle {
+  let doubleQuoteCount = 0;
+  let quoteTally = 0;
+  let inExcludes = false;
+  for (const line of lines) {
+    // A top-level key closes the block, so only the indented entries of the list qualify.
+    if (/^\S/.test(line)) {
+      inExcludes = line.startsWith('minimumReleaseAgeExclude:');
+      continue;
+    }
+    if (!inExcludes) {
+      continue;
+    }
+    const match = EXCLUDE_LINE_RE.exec(line);
+    if (!match) {
+      continue;
+    }
+    quoteTally += 1;
+    if (match[2] === '"') {
+      doubleQuoteCount += 1;
+    }
+  }
+  return quoteTally > 0 && doubleQuoteCount * 2 >= quoteTally ? '"' : "'";
+}
+
+/**
+ * Parses one exclude entry line into its parts; the last `@` splits the name from the version, so a
+ * scoped name keeps its first one.
+ * @param line Workspace file line.
+ * @returns The entry parts, or null when the line is not an exclude entry.
+ */
+function readExcludeEntry(line: string): ExcludeEntry | null {
+  const match = EXCLUDE_LINE_RE.exec(line);
+  if (!match) {
+    return null;
+  }
+  const value = match[3] ?? '';
+  const separator = value.lastIndexOf('@');
+  if (separator <= 0) {
+    return null;
+  }
+  return {
+    dash: match[1] ?? '',
+    name: value.slice(0, separator),
+    quote: match[2] ?? '',
+    version: value.slice(separator + 1),
+  };
+}
 
 /**
  * Reads a dependency range out of the manifest, whichever section declares it.
@@ -47,6 +130,8 @@ function syncBiomeSchema(source: string, version: string): string {
  * Points the `minimumReleaseAgeExclude` pins of a pnpm workspace at the versions the manifest declares.
  * An entry naming a version the manifest no longer carries stops exempting anything, and the exemption
  * is silent: the package simply re-enters the release-age window.
+ * pnpm appends its own lines unquoted, and YAML reads an unquoted scalar starting with `@` as an error,
+ * so a rewritten entry beginning with `@` is wrapped in the quote style the list already uses.
  * @param cwd Host repository root.
  * @returns Nothing; rewrites `pnpm-workspace.yaml` when a pin changed.
  */
@@ -57,44 +142,26 @@ function syncPnpmWorkspace(cwd: string): void {
     return;
   }
   const pkg = readPackageJson(pkgPath);
+  const lines = fs.readFileSync(workspacePath, 'utf-8').split('\n');
+  const dominantQuote = countQuoteStyles(lines);
   let isChanged = false;
   let inExcludes = false;
-  const lines = fs.readFileSync(workspacePath, 'utf-8').split('\n');
   const updated: string[] = [];
 
   for (const line of lines) {
-    // A top-level key closes the block, so only the indented entries of the list qualify.
     if (/^\S/.test(line)) {
       inExcludes = line.startsWith('minimumReleaseAgeExclude:');
       updated.push(line);
       continue;
     }
-    const match = inExcludes ? EXCLUDE_LINE_RE.exec(line) : null;
-    if (!match) {
-      updated.push(line);
-      continue;
-    }
-    const quote = match[2] ?? '';
-    const value = match[3] ?? '';
-    // The last `@` splits the name from the version: a scoped name carries the first one.
-    const separator = value.lastIndexOf('@');
-    if (separator <= 0) {
-      updated.push(line);
-      continue;
-    }
-    const name = value.slice(0, separator);
-    const declared = readVersion(pkg, name);
-    if (!declared) {
-      updated.push(line);
-      continue;
-    }
-    const version = toVersionSegment(declared);
-    if (version === value.slice(separator + 1)) {
+    const entry = inExcludes ? readExcludeEntry(line) : null;
+    const rewritten = entry ? buildRewrittenExcludeEntry(entry, pkg, dominantQuote) : null;
+    if (!rewritten) {
       updated.push(line);
       continue;
     }
     isChanged = true;
-    updated.push(`${match[1] ?? ''}${quote}${name}@${version}${quote}`);
+    updated.push(rewritten);
   }
 
   if (isChanged) {

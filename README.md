@@ -17,4 +17,4 @@
 
 Корневой манифест приватен: это контейнер воркспейсов, публикуется только содержимое `packages/*` под своими именами. Лицензия — MIT (`LICENSE`).
 
-Сборка: `npm ci`, затем `npm run build` / `npm test`. Пилот поднимается отдельно — `npm run dev -w examples/cookbook` (`examples/cookbook/README.md`). Node >= 24.
+Сборка: `pnpm install`, затем `pnpm run build` / `pnpm test`. Пилот поднимается отдельно — `pnpm --filter example-cookbook run dev` (`examples/cookbook/README.md`). Node >= 24.

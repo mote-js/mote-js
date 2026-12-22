@@ -18,13 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: pnpm/action-setup@v6.1.1
+
       - uses: actions/setup-node@v4
         with:
-          cache: npm
+          cache: pnpm
           node-version: "24"
           registry-url: https://registry.npmjs.org
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       # Публикуем из workspace-контекста (`-w`), поэтому зависимости монорепозитория обязаны быть
       # реестровыми пинами — ни workspace:, ни link:, ни file:.

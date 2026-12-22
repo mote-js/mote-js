@@ -36,8 +36,7 @@ export type ComponentLike = unknown;
  * object would hand it to every layout above it too, and those never asked for it.
  */
 export type LevelExtras =
-  | ((level: RouteLevel) => null | Readonly<Record<string, unknown>> | undefined)
-  | Readonly<Record<string, unknown>>;
+  ((level: RouteLevel) => null | Readonly<Record<string, unknown>> | undefined) | Readonly<Record<string, unknown>>;
 
 /** One level of a matched chain: a layout, or the page at the bottom of it (4, 5). */
 export type RouteLevel = {

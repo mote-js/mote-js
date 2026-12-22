@@ -101,6 +101,11 @@ workspace must name the registry (a `link:`/`file:`/`workspace:` spec refuses th
 package prints whether the next push ships it (local version strictly ahead of `npm view`) or skips
 it. `--dry-run` is the honest name of what the command always does.
 
+A runtime dependency on a package that ships later fixes the publication order: a package that
+consumes freshly moved code can only publish once the producer's version is in the registry, and
+the consumer's pin must rise in the same cycle. `publish --dry-run` surfaces exactly this before
+the push.
+
 Update the package itself before running `renew` (`npm install -D @mote-js/conventions@latest`):
 the command executes the installed CLI, so an outdated install drives the pass with whatever
 behavior that older version shipped.

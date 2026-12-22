@@ -997,9 +997,7 @@ function getBindingNames(pattern: null | TSESTree.Node | undefined): string[] {
     return [pattern.name];
   }
   if (isNodeType(pattern, 'ObjectPattern')) {
-    return pattern.properties.flatMap((prop) =>
-      isNodeType(prop, 'Property') ? getBindingNames(prop.value as TSESTree.Node) : [],
-    );
+    return pattern.properties.flatMap((prop) => (isNodeType(prop, 'Property') ? getBindingNames(prop.value) : []));
   }
   if (isNodeType(pattern, 'ArrayPattern')) {
     return pattern.elements.flatMap((element) => (element ? getBindingNames(element) : []));

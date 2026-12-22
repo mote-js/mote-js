@@ -9,7 +9,7 @@
     "@mote-js/eslint-plugin": "0.4.0",
     "@mote-js/sort-core": "0.2.0",
     "@mote-js/stylelint-plugin": "0.2.0",
-    "eslint-plugin-code-sort": "0.4.3",
+    "eslint-plugin-code-sort": "0.4.4",
     "markdownlint-cli2": "0.24.2"
   },
   "description": "Shared lint configs, CLI, and agent rules for conventions toolchain.",
@@ -67,5 +67,5 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "type": "module",
-  "version": "0.4.0"
+  "version": "0.4.1"
 }

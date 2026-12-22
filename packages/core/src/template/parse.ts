@@ -41,14 +41,7 @@ export type ExpressionRef = {
  * a string, a condition as a tested value, an event body and a key as statements of their own.
  */
 export type ExpressionRole =
-  | 'attribute'
-  | 'event'
-  | 'm-bind'
-  | 'm-else-if'
-  | 'm-for-source'
-  | 'm-if'
-  | 'm-key'
-  | 'text';
+  'attribute' | 'event' | 'm-bind' | 'm-else-if' | 'm-for-source' | 'm-if' | 'm-key' | 'text';
 
 export type ForBinding = {
   end: number;

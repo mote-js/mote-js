@@ -5,7 +5,8 @@
   },
   "description": "Framework-agnostic script/module ordering engine — ESLint rule primitives and spacing core.",
   "devDependencies": {
-    "@mote-js/tooling": "*"
+    "@mote-js/tooling": "*",
+    "@types/estree": "1.0.11"
   },
   "exports": {
     ".": {

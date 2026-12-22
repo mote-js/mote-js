@@ -142,11 +142,7 @@ export type RoutesModuleOptions = {
 
 /** What a `.html` module reaches the generated table with: the descriptor of step 3, or plain markup. */
 export type TemplateModule =
-  | null
-  | ParsedTemplate
-  | string
-  | undefined
-  | { ast?: ParsedTemplate; file?: string; source?: string };
+  null | ParsedTemplate | string | undefined | { ast?: ParsedTemplate; file?: string; source?: string };
 
 /** The wrapper a folder names for itself and for everything below it (4). Exported: the plugin spells its shell name from it. */
 const DEFAULT_LAYOUT_FILE = 'layout.html';
