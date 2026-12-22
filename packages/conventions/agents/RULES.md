@@ -92,8 +92,8 @@ Route/module files that are not plain scripts (`*.html` markup, `*.css` styles) 
 - **Fail fast:** executable early-exit guards (`if (process.env.npm_config_production === 'true') { process.exit(0); }`) may precede declarations at top level and inside blocks — ordering must not delay cheap bail-outs.
 - **One JSDoc = one entity:** never span a comment over several declarations — every constant must be individually hoverable.
 - **Fields in types/destructuring** — not hand-sorted (token economy); `eslint-plugin-perfectionist` handles it. Agents never run `lint:fix`.
-- **Enforcement:** `mote-sort/module-order` and `mote-sort/declaration-spacing` (via `createMoteEslintStack`) drive the module ladder and spacing. Biome — imports/export tail (`declaration-spacing` raises no spacing claim on `import`, `export … from` and bare `export { … }` lines); Perfectionist — micro-sorts inside AST nodes (`sort-objects` for prop destructuring, type members, …). `perfectionist/sort-modules` and `sort-variable-declarations` are off where `mote-sort/module-order` is on (factory auto-off). Template attribute order and framework-flavored script ranks ship as code-sort presets; `@mote-js` itself stays framework-agnostic.
-- **Fixers:** `mote-sort/module-order` rewrites a body as a single fix — declaration blocks permuted while the whitespace between them keeps its shape — and `mote-sort/declaration-spacing` edits the blank lines it asks for. Both hold back whenever a move would drop code, block an unranked statement, or leave the violation count unchanged, so a body the ladder cannot clean reaches a person instead of being shuffled.
+- **Enforcement:** `code-sort/module-order` and `code-sort/declaration-spacing` (shipped by `eslint-plugin-code-sort`, wired by `createRecommendedEslintStack`) drive the module ladder and spacing. Biome — imports/export tail (`declaration-spacing` raises no spacing claim on `import`, `export … from` and bare `export { … }` lines); Perfectionist — micro-sorts inside AST nodes (`sort-objects` for prop destructuring, type members, …). `perfectionist/sort-modules` and `sort-variable-declarations` are off where `code-sort/module-order` is on (stack auto-off). Template attribute order and framework-flavored script ranks ship as code-sort presets; `@mote-js/*` itself stays framework-agnostic.
+- **Fixers:** `code-sort/module-order` rewrites a body as a single fix — declaration blocks permuted while the whitespace between them keeps its shape — and `code-sort/declaration-spacing` edits the blank lines it asks for. Both hold back whenever a move would drop code, block an unranked statement, or leave the violation count unchanged, so a body the ladder cannot clean reaches a person instead of being shuffled.
 
 ### Component Scripts (`index.client.ts`)
 
@@ -123,7 +123,7 @@ Within a component's script module a fixed ladder applies — ONE blank line bet
 - **Rule-level explanations:** In config objects (ESLint rules, options), what concerns a specific entry goes into a single-line JSDoc directly above it. Plain comments only for section-level context.
 - **No alignment inside comments:** Uniform `*` prefix.
 - **Template literal markup:** `/* css */`, `/* html */`, `/* js */`, `/* sql */`, `/* xml */` before literals.
-- **Template attribute order:** Auto-enforced by the code-sort template preset: `class` → valued attributes → boolean attributes → `data-*` → `m-*` directives → events (`onclick`). Boolean attributes are classified by name regardless of whether a value is present: `BOOLEAN_SORT_ATTRIBUTE_PATTERN` from `boolean-flag-patterns.js` (native HTML booleans + `is*` / `has*` props). DOM-mirror props without `is*` use the native list.
+- **Template attribute order:** Enforced by the code-sort mote-js preset — `createMoteJsEslintStack()` from `eslint-plugin-code-sort/mote-js`, which a host spreads on top of `createRecommendedEslintStack()`: `class` → valued attributes → boolean attributes → `data-*` → `m-*` directives → events (`onclick`). Boolean attributes are classified by name regardless of whether a value is present: `BOOLEAN_SORT_ATTRIBUTE_PATTERN` from `boolean-flag-patterns.js` (native HTML booleans + `is*` / `has*` props). DOM-mirror props without `is*` use the native list.
 
 ## TypeScript Configuration
 
@@ -174,14 +174,14 @@ Strictly avoid atomic CSS (Tailwind, UnoCSS) and utility classes.
 | --------------------------- | --------------------------------------------------------------------------------------- |
 | `@mote-js/core`             | the framework: signals, isomorphic renderer, file-based routing, SSR/SSG on Vite        |
 | `@mote-js/tooling`          | repository-internal scripts (private, never published)                                  |
-| `@mote-js/sort-core`        | the ordering engine behind `mote-sort/module-order` and `mote-sort/declaration-spacing` |
+| `@mote-js/sort-core`        | the ordering engine behind `code-sort/module-order` and `code-sort/declaration-spacing` |
 | `@mote-js/eslint-plugin`    | the `mote/*` hygiene rules; `createMoteEslintStack` factory                             |
 | `@mote-js/stylelint-plugin` | the `mote-css/*` BEM/cssdoc rules; `createMoteCssStylelintConfig` factory               |
 | `@mote-js/conventions`      | the composer: presets, the `conventions` CLI, this `agents/RULES.md` — ships no rules   |
 
 - **Product TypeScript:** `packages/*/src/`
-- **Namespaces:** a rule id carries the package that implements it — `mote/*`, `mote-sort/*`, `mote-css/*`. A composing package never re-registers a foreign rule under its own prefix.
-- **Other frameworks:** Svelte and Vue orderings live in the separate `eslint-plugin-code-sort` repository (`code-sort/*`), which consumes `@mote-js/sort-core`; `@mote-js/*` itself stays framework-neutral.
+- **Namespaces:** a rule id carries the package that implements it — `mote/*`, `code-sort/*`, `mote-css/*`. A composing package never re-registers a foreign rule under its own prefix.
+- **Ordering rules:** `code-sort/module-order`, `code-sort/declaration-spacing`, Svelte and Vue orderings live in the separate `eslint-plugin-code-sort` repository, which consumes `@mote-js/sort-core`; `@mote-js/*` itself stays framework-neutral.
 - **Hosts:** Consumer repos install the packages and wire `eslint.config.js` / `stylelint.config.js` / `biome.json` through subpath imports (`@mote-js/conventions/eslint`, …), then run `conventions setup-agents` to merge these rules with a local `agents/RULES.md`.
 
 ### Rendering Mode (mote-js hosts)
@@ -217,7 +217,7 @@ Full product platforms (e.g. shared UI libraries with junction distribution) add
 
 - **Formatting:** Biome (indent from `.editorconfig` through `useEditorconfig`, single quotes, 120 line width). `html.experimentalFullSupportEnabled: true` formats `index.html` templates. The Markdown formatter is off: it re-indents code fences and lifts trailing comments onto their own line, so prose belongs to `md-lint` alone.
 - **Biome rule groups:** Explicit rule object keeps recommended rules unless `"recommended": false` is added.
-- **Linting:** ESLint (flat config) + `eslint-plugin-perfectionist` + `eslint-plugin-unicorn` + `eslint-plugin-jsdoc` + `eslint-plugin-unused-imports` + `@mote-js/eslint-plugin` (the `mote/*` hygiene rules) + `@mote-js/sort-core` (the `mote-sort/*` ordering rules). Runs with `--no-error-on-unmatched-pattern`. In `conventions lint`, linters (ESLint → Stylelint → Markdown) run before Biome — formatter always last.
+- **Linting:** ESLint (flat config) + `eslint-plugin-perfectionist` + `eslint-plugin-unicorn` + `eslint-plugin-jsdoc` + `eslint-plugin-unused-imports` + `@mote-js/eslint-plugin` (the `mote/*` hygiene rules) + `eslint-plugin-code-sort` (the `code-sort/*` ordering rules). Runs with `--no-error-on-unmatched-pattern`. In `conventions lint`, linters (ESLint → Stylelint → Markdown) run before Biome — formatter always last.
 - **Type-check:** `tsc` via package `typecheck` script; the mote-js template compiler type-checks markup separately. CI gates on `conventions lint` (fail-fast before typecheck when lint fails).
 - **CSS Linting:** Stylelint + `stylelint-config-standard` + `stylelint-config-recess-order` + `stylelint-plugin-logical-css` + `@mote-js/stylelint-plugin` (the `mote-css/*` rules).
 - **Pre-commit:** Husky + `nano-staged` automate formatting/linting and type-checking on commit where configured.
@@ -258,7 +258,7 @@ Versioned via git tags + GitHub Releases. Packages publish to npm (or install vi
 
 - Product code (`packages/*/src/**` in this monorepo; `src/**` for app code on hosts) MUST stay under strict rules. Passing lint by silence is forbidden.
 - **Thresholds before suppressions:** a `complexity`, `max-depth`, `max-params` or `no-negated-condition` complaint is answered by decomposing the code — extract a helper, replace an if-chain with a table, invert a guard — not by raising the number. Moving a ceiling is a standard change: it lands in `packages/conventions/src/eslint/recommended-stack.ts` with its reason, and this document records it.
-- Committed `'off'` in flat config is an **allowlist**: tool delegation (Perfectionist import/export sorts off → Biome + `mote/*` and `mote-sort/*`), file-class exceptions (`**/*.test.ts`, `bin/**`, `lint/**`, markdown fences, declaration `.d.ts`, rule-engine internals), and documented staged gaps. A high count of `'off'` does **not** justify adding more.
+- Committed `'off'` in flat config is an **allowlist**: tool delegation (Perfectionist import/export sorts off → Biome + `mote/*` and `code-sort/*`), file-class exceptions (`**/*.test.ts`, `bin/**`, `lint/**`, markdown fences, declaration `.d.ts`, rule-engine internals), and documented staged gaps. A high count of `'off'` does **not** justify adding more.
 - **Agents MUST NOT** (without explicit user approval): `eslint-disable*`, `biome-ignore`, `stylelint-disable`, new `rules: { …: 'off' }` / ignores in ESLint, Biome, or Stylelint, or tsconfig tweaks whose only purpose is to silence lint/typecheck. Fix the code first.
 - **Maintainers** may add a scoped config override only with an inline comment in `eslint.config.js` (why + which paths) and, if policy-level, a line in this subsection; then run `conventions setup-agents` to refresh root `AGENTS.md`.
 - **NO Phantom Dependencies:** Every imported package must be a direct dependency. No hoisting.

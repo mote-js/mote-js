@@ -5,8 +5,9 @@ import type { ESLint } from 'eslint';
 
 /**
  * `mote/*` — the rules this package implements itself. The ordering rules are not
- * hosted here: they stay under `mote-sort/*` with the engine that ships them, so the
- * namespace in a config says which package owns the behaviour behind the rule.
+ * hosted here: they live in the external sorter `eslint-plugin-code-sort` under
+ * `code-sort/*`, which consumes the `@mote-js/sort-core` engine, so the namespace
+ * in a config says which package owns the behaviour behind the rule.
  *
  * The bridge runs through `unknown` because the rules walk `TSESTree` nodes while
  * ESLint's own `RuleDefinition` describes estree; the two type worlds never meet.

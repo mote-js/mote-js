@@ -6,15 +6,21 @@ import path from 'node:path';
 
 import { createLogger } from './helpers/log.js';
 import { buildInstallCommand, buildUpdateCommands, detectPackageManager } from './helpers/package-manager.js';
+import { checkPeerRanges, syncPeerDependencies } from './helpers/peer-sync.js';
 import { readPackageJson } from './helpers/read-package-json.js';
-import { syncVersions } from './helpers/sync.js';
+import { syncPnpmWorkspace, syncVersions, syncWorkflowPnpmVersion } from './helpers/sync.js';
 
 const EXCLUDES = ['typescript'];
 const USES_RE = /uses:\s+([\w-]+\/[\w.-]+)@([\w.-]+)/g;
 
 const cwd = process.cwd();
 
-const isSelf = process.argv.includes('--self');
+/**
+ * Raises `uses:` pins in `.github/workflows`, which costs one GitHub API request per line, so a host
+ * opts in rather than pays it on every renew.
+ */
+const hasBumpActions = process.argv.includes('--actions');
+
 const log = createLogger('renew');
 const pkgPath = path.join(cwd, 'package.json');
 const pkg = readPackageJson(pkgPath);
@@ -57,31 +63,57 @@ function listDependencyNames(section: Record<string, string> | undefined): strin
   return Object.keys(section ?? {}).filter((name) => !EXCLUDES.includes(name));
 }
 
+async function main(): Promise<void> {
+  const manager = detectPackageManager(cwd);
+  const updateCommands = buildUpdateCommands(manager, {
+    dependencies: listDependencyNames(pkg.dependencies),
+    devDependencies: listDependencyNames(pkg.devDependencies),
+  });
+
+  if (updateCommands.length > 0) {
+    log(`Updating dependencies with ${manager}…`);
+    for (const command of updateCommands) {
+      execSync(command, { cwd, stdio: 'inherit' });
+    }
+  }
+
+  syncPeerDependencies(cwd);
+  syncVersions(cwd);
+  syncPnpmWorkspace(cwd);
+
+  if (manager === 'pnpm') {
+    const localMajor = readLocalPnpmMajor();
+    if (localMajor === null) {
+      warn('pnpm --version reported nothing, the CI pnpm pin is left alone');
+    } else {
+      syncWorkflowPnpmVersion(cwd, localMajor);
+    }
+  }
+
+  if (hasBumpActions) {
+    await updateGitHubActions();
+  }
+
+  log('Installing dependencies…');
+  execSync(buildInstallCommand(manager), { cwd, stdio: 'inherit' });
+
+  checkPeerRanges(cwd);
+
+  log('Renew complete!');
+}
+
 /**
- * Copies devDependency ranges into the matching peerDependencies, which is how the toolkit keeps
- * its own peer floors honest with what it is built against.
- * @returns Nothing; writes the manifest back when a range changed.
+ * The pnpm major installed locally: the lockfile in the repository was written by it, and CI reads
+ * that same lockfile back.
+ * @returns The major as a number, or null when pnpm reported nothing parsable.
  */
-function syncPeerDependencies(): void {
-  const current = readPackageJson(pkgPath);
-  const { devDependencies, peerDependencies } = current;
-  if (!devDependencies || !peerDependencies) {
-    return;
-  }
-  let isChanged = false;
-  for (const name of Object.keys(peerDependencies)) {
-    if (name === 'eslint') {
-      continue;
-    }
-    const devVersion = devDependencies[name];
-    if (devVersion && peerDependencies[name] !== devVersion) {
-      peerDependencies[name] = devVersion;
-      isChanged = true;
-    }
-  }
-  if (isChanged) {
-    fs.writeFileSync(pkgPath, `${JSON.stringify(current, null, '\t')}\n`);
-    log('peerDependencies synced from devDependencies');
+function readLocalPnpmMajor(): null | number {
+  try {
+    const output = execSync('pnpm --version', { cwd, encoding: 'utf-8' }).split('\n')[0]?.trim() ?? '';
+    const major = Number.parseInt(output, 10);
+    return Number.isNaN(major) ? null : major;
+  } catch {
+    return null;
   }
 }
 
@@ -125,33 +157,6 @@ async function updateGitHubActions(): Promise<void> {
     fs.writeFileSync(filePath, updated);
     log(`${file} updated`);
   }
-}
-
-async function main(): Promise<void> {
-  const manager = detectPackageManager(cwd);
-  const updateCommands = buildUpdateCommands(manager, {
-    dependencies: listDependencyNames(pkg.dependencies),
-    devDependencies: listDependencyNames(pkg.devDependencies),
-  });
-
-  if (updateCommands.length > 0) {
-    log(`Updating dependencies with ${manager}…`);
-    for (const command of updateCommands) {
-      execSync(command, { cwd, stdio: 'inherit' });
-    }
-  }
-
-  syncPeerDependencies();
-  syncVersions(cwd);
-
-  if (isSelf) {
-    await updateGitHubActions();
-  }
-
-  log('Installing dependencies…');
-  execSync(buildInstallCommand(manager), { cwd, stdio: 'inherit' });
-
-  log('Renew complete!');
 }
 
 await main();

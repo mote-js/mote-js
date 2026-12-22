@@ -9,6 +9,6 @@
   </ol>
   <p m-if="steps.length > MAX_STEPS">{total} {label}</p>
   <a href="/recipes/{slug}">{props.title}</a>
-  <button type="submit" onclick="save" disabled="{done}">{done ? 'Готово' : 'Сохранить'}</button>
+  <button type="submit" disabled="{done}" onclick="save">{done ? 'Готово' : 'Сохранить'}</button>
   <input value="{title}">
 </section>

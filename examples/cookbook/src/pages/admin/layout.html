@@ -2,8 +2,8 @@
   <header class="admin-bar">
     <strong>Админка</strong>
     <span class="who" m-if="data?.cook">Вошёл: {data.cook}</span>
-    <form class="tools" method="post" action="/admin" onsubmit="exit" m-if="data?.cook">
-      <input type="hidden" name="_logout" value="1">
+    <form class="tools" action="/admin" method="post" m-if="data?.cook" onsubmit="exit">
+      <input name="_logout" type="hidden" value="1">
       <button type="submit">Выйти</button>
     </form>
   </header>

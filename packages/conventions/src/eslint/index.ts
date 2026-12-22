@@ -8,4 +8,5 @@ export function createRecommendedEslintConfig(options: StackOptions = {}): Linte
   return createRecommendedEslintStack(options);
 }
 
+export type { MoteLintValues } from './mote-lint-values.js';
 export { createRecommendedEslintStack, createRecommendedEslintStack as createConventionsStack };

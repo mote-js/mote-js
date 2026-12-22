@@ -7,7 +7,7 @@
 ## Структура
 
 - `packages/core` — сам фреймворк, `@mote-js/core` с подпутями `./server` и `./vite`. Модули (`signals`, `renderer`, `router`, `server`, `vite`) — папки внутри пакета, отдельных пакетов под них не заводится.
-- `packages/sort-core` — `@mote-js/sort-core`, фреймворк-нейтральный движок упорядочивания: `mote-sort/module-order`, `mote-sort/declaration-spacing`, примитивы для авторов правил.
+- `packages/sort-core` — `@mote-js/sort-core`, фреймворк-нейтральный движок упорядочивания и примитивы для авторов правил; сами правила порядка (`code-sort/module-order`, `code-sort/declaration-spacing`) шлёт внешний сортировщик `eslint-plugin-code-sort`.
 - `packages/eslint-plugin` — `@mote-js/eslint-plugin`, `mote/*` hygiene-правила (`boolean-flag-naming`, `forbidden-filename-patterns`, `no-class-suffix-identifier`, `void-requires-catch`) и фабрика `createMoteEslintStack`.
 - `packages/stylelint-plugin` — `@mote-js/stylelint-plugin`, `mote-css/*` правила BEM и фабрика `createMoteCssStylelintConfig`.
 - `packages/conventions` — `@mote-js/conventions`, композитор: пресеты `./eslint` / `./stylelint` / `./postcss` / `./biome` / `./markdownlint`, `./agents/RULES.md`, бинарь `conventions` (`lint`, `md-lint`, `renew`, `setup-agents`, `setup-hooks`). Сам правил не содержит — только собирает чужие.

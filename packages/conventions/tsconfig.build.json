@@ -12,7 +12,13 @@
     "types": ["node"]
   },
   "exclude": ["src/cli/**"],
-  "include": ["src/eslint/**/*.ts", "src/postcss/**/*.ts", "src/stylelint/**/*.ts", "types/**/*.d.ts"],
+  "include": [
+    "src/eslint/**/*.ts",
+    "src/nanostaged/**/*.ts",
+    "src/postcss/**/*.ts",
+    "src/stylelint/**/*.ts",
+    "types/**/*.d.ts"
+  ],
   "references": [
     { "path": "../eslint-plugin/tsconfig.build.json" },
     { "path": "../stylelint-plugin/tsconfig.build.json" }

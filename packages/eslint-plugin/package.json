@@ -2,10 +2,7 @@
   "bugs": {
     "url": "https://github.com/mote-js/mote-js/issues"
   },
-  "dependencies": {
-    "@mote-js/sort-core": "^0.2.0"
-  },
-  "description": "Layout, hygiene, and convention ESLint rules with flat-config factory.",
+  "description": "Hygiene ESLint rules with flat-config factory.",
   "exports": {
     ".": {
       "default": "./build/index.js",
@@ -42,5 +39,5 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "type": "module",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

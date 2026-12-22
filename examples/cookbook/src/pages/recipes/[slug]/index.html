@@ -20,8 +20,8 @@
   </ul>
 
   <nav class="near">
-    <a m-if="data.prev" href="/recipes/{data.prev.slug}" m-link>← {data.prev.title}</a>
-    <a m-if="data.next" href="/recipes/{data.next.slug}" m-link>{data.next.title} →</a>
+    <a href="/recipes/{data.prev.slug}" m-if="data.prev" m-link>← {data.prev.title}</a>
+    <a href="/recipes/{data.next.slug}" m-if="data.next" m-link>{data.next.title} →</a>
     <a href="/recipes" m-link>Все рецепты</a>
   </nav>
 </article>

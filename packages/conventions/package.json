@@ -6,8 +6,10 @@
     "url": "https://github.com/mote-js/mote-js/issues"
   },
   "dependencies": {
-    "@mote-js/eslint-plugin": "0.2.0",
+    "@mote-js/eslint-plugin": "0.3.0",
+    "@mote-js/sort-core": "0.2.0",
     "@mote-js/stylelint-plugin": "0.2.0",
+    "eslint-plugin-code-sort": "0.4.1",
     "markdownlint-cli2": "0.24.2"
   },
   "description": "Shared lint configs, CLI, and agent rules for conventions toolchain.",
@@ -16,6 +18,7 @@
     "./biome": "./config/biome.base.json",
     "./eslint": "./build/eslint/index.js",
     "./markdownlint": "./markdownlint.jsonc",
+    "./nanostaged": "./build/nanostaged/index.js",
     "./package.json": "./package.json",
     "./postcss": "./build/postcss/index.js",
     "./stylelint": "./build/stylelint/index.js"
@@ -61,5 +64,5 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "type": "module",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

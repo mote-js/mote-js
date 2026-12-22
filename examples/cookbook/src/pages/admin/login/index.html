@@ -5,10 +5,10 @@
 
 <p class="problem" m-if="data?.problem">{data.problem}</p>
 
-<form method="post" action="/admin/login" onsubmit="save" class="tools">
+<form class="tools" action="/admin/login" method="post" onsubmit="save">
   <label class="field">
     <span>Пароль</span>
-    <input type="password" name="password" autocomplete="current-password" required>
+    <input autocomplete="current-password" name="password" type="password" required>
   </label>
   <button type="submit">Войти</button>
 </form>

@@ -9,7 +9,7 @@
   <p class="problem" m-if="data.problem">{data.problem}</p>
   <p class="note" m-if="data.note">{data.note}</p>
 
-  <form method="post" action="/admin/recipes/{data.draft.slug}" onsubmit="save">
+  <form action="/admin/recipes/{data.draft.slug}" method="post" onsubmit="save">
     <div class="pair">
       <label class="field">
         <span>Название</span>
@@ -29,16 +29,16 @@
     <div class="pair">
       <label class="field">
         <span>Минут</span>
-        <input name="minutes" type="number" min="1" value="{data.draft.minutes}">
+        <input min="1" name="minutes" type="number" value="{data.draft.minutes}">
       </label>
       <label class="field">
         <span>Сложность</span>
         <select name="difficulty">
           <option
-            m-for="one of DIFFICULTIES"
-            m-key="one"
             value="{one}"
             m-bind="{ selected: one === data?.draft.difficulty }"
+            m-for="one of DIFFICULTIES"
+            m-key="one"
           >
             {DIFFICULTY[one]}
           </option>

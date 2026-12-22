@@ -1,15 +1,15 @@
 <h1>Все рецепты</h1>
 
-<form class="tools" method="get" action="/recipes" onsubmit="search">
-  <input name="q" value="{data?.term ?? ''}" placeholder="название, описание или тег">
-  <input type="hidden" name="tag" value="{data?.tag ?? ''}">
+<form class="tools" action="/recipes" method="get" onsubmit="search">
+  <input name="q" placeholder="название, описание или тег" value="{data?.term ?? ''}">
+  <input name="tag" type="hidden" value="{data?.tag ?? ''}">
   <button type="submit">Искать</button>
-  <a href="/recipes" m-link m-if="data?.term || data?.tag">Сбросить</a>
+  <a href="/recipes" m-if="data?.term || data?.tag" m-link>Сбросить</a>
 </form>
 
 <ul class="tags">
   <li m-for="one of data?.tags ?? []" m-key="one.name">
-    <a href="/recipes?tag={one.name}" m-link m-bind="{ 'aria-current': one.name === data?.tag ? 'page' : null }"
+    <a href="/recipes?tag={one.name}" m-bind="{ 'aria-current': one.name === data?.tag ? 'page' : null }" m-link
       >{one.name} · {one.total}</a
     >
   </li>
@@ -19,14 +19,14 @@
 
 <ul class="cards">
   <recipe-card
-    m-for="one of data?.rows ?? []"
-    m-key="one.slug"
+    description="{one.description}"
+    difficulty="{one.difficulty}"
     level="{2}"
+    minutes="{one.minutes}"
     slug="{one.slug}"
     title="{one.title}"
-    description="{one.description}"
-    minutes="{one.minutes}"
-    difficulty="{one.difficulty}"
+    m-for="one of data?.rows ?? []"
+    m-key="one.slug"
   ></recipe-card>
 </ul>
 

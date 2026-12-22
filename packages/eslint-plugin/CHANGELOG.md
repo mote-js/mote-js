@@ -3,6 +3,22 @@
 All notable changes to `@mote-js/eslint-plugin` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.3.0] - Unreleased
+
+### Changed
+
+- The package is hygiene-only. The ordering rules moved to the external sorter
+  `eslint-plugin-code-sort` under the `code-sort/*` namespace.
+- `createMoteEslintStack` registers the `mote` plugin only and no longer accepts
+  `messagesLocale` or `values` — ordering options are handed to the sorter by
+  `createRecommendedEslintStack` from `@mote-js/conventions`.
+- `MoteLintValues` moved to `@mote-js/conventions`; this package exports
+  `MoteLintCapabilities` and `CreateMoteEslintStackOptions` instead.
+
+### Removed
+
+- `mote-sort/*` rule registration and the `@mote-js/sort-core` dependency.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

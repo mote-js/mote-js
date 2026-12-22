@@ -1,0 +1,87 @@
+name: Publish npm
+
+# Запуск по образцу eslint-plugin-code-sort: после зелёного CI на main, без тега.
+# Пакет публикуется, только если локальная версия строго больше реестровой.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          cache: npm
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      # Публикуем из workspace-контекста (`-w`), поэтому зависимости монорепозитория обязаны быть
+      # реестровыми пинами — ни workspace:, ни link:, ни file:.
+      - name: Refuse publish while a dependency points at a local path
+        run: |
+          set -euo pipefail
+          node -e "
+            const workspaces = require('./package.json').workspaces.flatMap((glob) =>
+              require('node:fs').readdirSync(glob.split('/')[0])
+                .map((dir) => glob + '/' + dir)
+                .filter((dir) => require('node:fs').existsSync(dir + '/package.json'))
+            );
+            const published = ['@mote-js/core', '@mote-js/sort-core', '@mote-js/eslint-plugin', '@mote-js/stylelint-plugin', '@mote-js/conventions'];
+            let bad = 0;
+            for (const dir of workspaces) {
+              const manifest = require('./' + dir + '/package.json');
+              if (manifest.private || !published.includes(manifest.name)) continue;
+              for (const [name, spec] of Object.entries({ ...manifest.dependencies, ...manifest.peerDependencies })) {
+                if (!/^[~^0-9*><=]/.test(spec)) {
+                  console.error('non-registry dependency: ' + manifest.name + ' -> ' + name + ' -> ' + spec);
+                  bad++;
+                }
+              }
+            }
+            process.exit(bad ? 1 : 0);
+          "
+
+      # Порядок — по графу зависимостей: sort-core и core ни от кого не зависят, eslint-plugin тянет
+      # sort-core, conventions тянет eslint-plugin и stylelint-plugin. prepack каждого манифеста
+      # (`npm run build`) пересобирает пакет перед pack — отдельный build-шаг не нужен.
+      - name: Publish packages whose version is ahead of npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          for entry in \
+            "@mote-js/sort-core:packages/sort-core" \
+            "@mote-js/core:packages/core" \
+            "@mote-js/eslint-plugin:packages/eslint-plugin" \
+            "@mote-js/stylelint-plugin:packages/stylelint-plugin" \
+            "@mote-js/conventions:packages/conventions"; do
+            pkg="${entry%%:*}"
+            dir="${entry#*:}"
+            local_ver=$(node -p "require('./$dir/package.json').version")
+            remote_ver=$(npm view "$pkg" version 2>/dev/null || echo 0.0.0)
+            if node -e "
+              const a = '${local_ver}'.split('.').map(Number);
+              const b = '${remote_ver}'.split('.').map(Number);
+              for (let i = 0; i < 3; i++) {
+                if ((a[i] || 0) > (b[i] || 0)) process.exit(0);
+                if ((a[i] || 0) < (b[i] || 0)) process.exit(1);
+              }
+              process.exit(1);
+            "; then
+              echo "Publishing ${pkg}@${local_ver} (npm had ${remote_ver})"
+              npm publish --access public --provenance -w "$pkg"
+            else
+              echo "Skip ${pkg}: local ${local_ver} not greater than npm ${remote_ver}"
+            fi
+          done

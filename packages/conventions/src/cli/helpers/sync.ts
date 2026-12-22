@@ -3,8 +3,15 @@ import path from 'node:path';
 
 import { createLogger } from './log.js';
 import { type PackageJson, readPackageJson } from './read-package-json.js';
+import { toVersionSegment } from './version.js';
 
 const BIOME_SCHEMA_RE = /(\$schema"\s*:\s*"https:\/\/biomejs\.dev\/schemas\/)[^/"]+(\/schema\.json")/;
+
+/** One `minimumReleaseAgeExclude` entry: the dash with its indentation, an optional quote, `name@version`. */
+const EXCLUDE_LINE_RE = /^(\s*-\s*)(["']?)([^"']*)\2\s*$/u;
+
+/** The `version:` pin under `pnpm/action-setup`: the prefix keeps the indentation, the digits are the major. */
+const PNPM_PIN_RE = /(uses:\s+pnpm\/action-setup@[^\n]*\n\s+with:\s*\n\s+version:\s*)(\d+)/u;
 
 const log = createLogger('sync');
 const warn = createLogger('sync', 'warn');
@@ -34,6 +41,66 @@ function syncBiomeSchema(source: string, version: string): string {
     BIOME_SCHEMA_RE,
     (_match, prefix: string, suffix: string): string => `${prefix}${version}${suffix}`,
   );
+}
+
+/**
+ * Points the `minimumReleaseAgeExclude` pins of a pnpm workspace at the versions the manifest declares.
+ * An entry naming a version the manifest no longer carries stops exempting anything, and the exemption
+ * is silent: the package simply re-enters the release-age window.
+ * @param cwd Host repository root.
+ * @returns Nothing; rewrites `pnpm-workspace.yaml` when a pin changed.
+ */
+function syncPnpmWorkspace(cwd: string): void {
+  const workspacePath = path.join(cwd, 'pnpm-workspace.yaml');
+  const pkgPath = path.join(cwd, 'package.json');
+  if (!fs.existsSync(workspacePath) || !fs.existsSync(pkgPath)) {
+    return;
+  }
+  const pkg = readPackageJson(pkgPath);
+  let isChanged = false;
+  let inExcludes = false;
+  const lines = fs.readFileSync(workspacePath, 'utf-8').split('\n');
+  const updated: string[] = [];
+
+  for (const line of lines) {
+    // A top-level key closes the block, so only the indented entries of the list qualify.
+    if (/^\S/.test(line)) {
+      inExcludes = line.startsWith('minimumReleaseAgeExclude:');
+      updated.push(line);
+      continue;
+    }
+    const match = inExcludes ? EXCLUDE_LINE_RE.exec(line) : null;
+    if (!match) {
+      updated.push(line);
+      continue;
+    }
+    const quote = match[2] ?? '';
+    const value = match[3] ?? '';
+    // The last `@` splits the name from the version: a scoped name carries the first one.
+    const separator = value.lastIndexOf('@');
+    if (separator <= 0) {
+      updated.push(line);
+      continue;
+    }
+    const name = value.slice(0, separator);
+    const declared = readVersion(pkg, name);
+    if (!declared) {
+      updated.push(line);
+      continue;
+    }
+    const version = toVersionSegment(declared);
+    if (version === value.slice(separator + 1)) {
+      updated.push(line);
+      continue;
+    }
+    isChanged = true;
+    updated.push(`${match[1] ?? ''}${quote}${name}@${version}${quote}`);
+  }
+
+  if (isChanged) {
+    fs.writeFileSync(workspacePath, updated.join('\n'));
+    log('pnpm-workspace.yaml exclude pins synced');
+  }
 }
 
 /**
@@ -70,13 +137,43 @@ function syncVersions(cwd: string): void {
 }
 
 /**
- * The bare version a range declares: the schema URL of `biome.json` wants `2.6.10`, while a declared range
- * carries comparators (`^2.6.0`, `>=2.0.0 <3`) — a peer section is full of them.
- * @param range Dependency range as written in the manifest.
- * @returns The first version the range mentions, or the range itself when it names none.
+ * Raises the pnpm major `.github/workflows` pins through `pnpm/action-setup` to the major installed
+ * locally — the pnpm that wrote the lockfile CI reads back.
+ * The pin only moves upward: a workflow ahead of the local major is reported, not rewritten.
+ * @param cwd Host repository root.
+ * @param localMajor Major of the locally installed pnpm.
+ * @returns Nothing; rewrites a workflow file when its major was behind.
  */
-function toVersionSegment(range: string): string {
-  return range.match(/\d+(?:\.\d+)*/u)?.[0] ?? range;
+function syncWorkflowPnpmVersion(cwd: string, localMajor: number): void {
+  const workflowsDir = path.join(cwd, '.github', 'workflows');
+  if (!fs.existsSync(workflowsDir)) {
+    return;
+  }
+  for (const file of fs.readdirSync(workflowsDir)) {
+    if (!file.endsWith('.yml') && !file.endsWith('.yaml')) {
+      continue;
+    }
+    const filePath = path.join(workflowsDir, file);
+    const source = fs.readFileSync(filePath, 'utf-8');
+    const match = PNPM_PIN_RE.exec(source);
+    if (!match) {
+      if (source.includes('pnpm/action-setup')) {
+        warn(`${file}: pnpm/action-setup has no "version:" pin, skipping`);
+      }
+      continue;
+    }
+    const ciMajor = Number(match[2]);
+    if (ciMajor === localMajor) {
+      log(`${file}: pnpm ${ciMajor} up to date`);
+      continue;
+    }
+    if (ciMajor > localMajor) {
+      warn(`${file}: CI pins pnpm ${ciMajor}, local is ${localMajor}, pin left alone`);
+      continue;
+    }
+    fs.writeFileSync(filePath, source.replace(PNPM_PIN_RE, `${match[1] ?? ''}${localMajor}`));
+    log(`${file}: pnpm ${ciMajor} -> ${localMajor}`);
+  }
 }
 
-export { syncVersions };
+export { syncPnpmWorkspace, syncVersions, syncWorkflowPnpmVersion };

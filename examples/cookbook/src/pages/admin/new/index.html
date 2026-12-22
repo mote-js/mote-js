@@ -2,7 +2,7 @@
 
 <p class="problem" m-if="data?.problem">{data.problem}</p>
 
-<form method="post" action="/admin/new" onsubmit="save">
+<form action="/admin/new" method="post" onsubmit="save">
   <div class="pair">
     <label class="field">
       <span>Название</span>
@@ -10,7 +10,7 @@
     </label>
     <label class="field">
       <span>Адрес — латиницей</span>
-      <input name="slug" value="{data?.draft.slug ?? ''}" placeholder="borsch">
+      <input name="slug" placeholder="borsch" value="{data?.draft.slug ?? ''}">
     </label>
   </div>
 
@@ -22,16 +22,16 @@
   <div class="pair">
     <label class="field">
       <span>Минут</span>
-      <input name="minutes" type="number" min="1" value="{data?.draft.minutes ?? '30'}">
+      <input min="1" name="minutes" type="number" value="{data?.draft.minutes ?? '30'}">
     </label>
     <label class="field">
       <span>Сложность</span>
       <select name="difficulty">
         <option
-          m-for="one of DIFFICULTIES"
-          m-key="one"
           value="{one}"
           m-bind="{ selected: one === data?.draft.difficulty }"
+          m-for="one of DIFFICULTIES"
+          m-key="one"
         >
           {DIFFICULTY[one]}
         </option>

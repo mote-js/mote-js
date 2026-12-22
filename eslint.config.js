@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRecommendedEslintStack } from '@mote-js/conventions/eslint';
 import { includeIgnoreFile } from 'eslint/config';
+import { createMoteJsEslintStack } from 'eslint-plugin-code-sort/mote-js';
 import ts from 'typescript-eslint';
 
 const gitignorePath = resolve(process.cwd(), '.gitignore');
@@ -21,8 +22,9 @@ export default [
     ignores: ['**/dist/**', 'packages/*/dist/**', '**/*.min.*', 'tmp/**'],
   },
 
-  // Гигиена и тип-проверки — из общего стека. Порядок атрибутов в разметке задаёт не этот линтер
-  // (фреймворк-специфичная сортировка живёт в сортировщике, capabilities ниже).
+  // Гигиена и тип-проверки — из общего стека. Правила порядка (`code-sort/*`) шлёт внешний сортировщик
+  // `eslint-plugin-code-sort`: стек регистрирует его плагин сам, а канон рангов по умолчанию —
+  // `upper-camel-export`, так что `values` здесь не нужны.
   ...createRecommendedEslintStack({
     capabilities: { hygiene: 'recommended' },
     isCI,
@@ -31,9 +33,17 @@ export default [
       // Словарь ответов рамки — это `Response`: редирект, 401 и 404 loader бросает тем же объектом,
       // который вернул бы (server/handler.ts). `only-throw-error` ждёт Error и на этом контракте спотыкается.
       '@typescript-eslint/only-throw-error': ['error', { allow: ['Response'] }],
-      'mote-sort/declaration-spacing': 'error',
-      'mote-sort/module-order': 'error',
+      'code-sort/declaration-spacing': 'error',
+      'code-sort/module-order': 'error',
     },
+  }),
+
+  // mote-js-слой сортировщика: парсер mote-js-шаблонов и порядок атрибутов (`class` → valued → boolean →
+  // `data-*` → `m-*` → события) плюс реактивная ступень лестницы компонентных скриптов. Глобы
+  // намеренно широкие — dogfooding накрывает и cookbook.
+  ...createMoteJsEslintStack({
+    scriptFiles: ['**/*.client.ts'],
+    templateFiles: ['**/*.html'],
   }),
 
   // Модуль компонента — это объект по конвенции `export default { props, ... }` (1.8). Общий стек запрещает

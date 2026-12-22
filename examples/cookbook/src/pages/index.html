@@ -10,14 +10,14 @@
 <h2>Недавно добавленные</h2>
 <ul class="cards">
   <recipe-card
-    m-for="one of data?.latest ?? []"
-    m-key="one.slug"
+    description="{one.description}"
+    difficulty="{one.difficulty}"
     level="{3}"
+    minutes="{one.minutes}"
     slug="{one.slug}"
     title="{one.title}"
-    description="{one.description}"
-    minutes="{one.minutes}"
-    difficulty="{one.difficulty}"
+    m-for="one of data?.latest ?? []"
+    m-key="one.slug"
   ></recipe-card>
 </ul>
 

@@ -2,14 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Пресет nano-staged: общий набор линтеров стека `@mote-js/conventions`.
- * Хост может перезаписать файл после генерации — CLI пишет его только при отсутствии.
+ * Конфиг хоста nano-staged: общий пресет приходит из экспорта `./nanostaged`, хост дописывает своё.
+ * CLI пишет его только при отсутствии — хост может расширить список глобов после генерации.
  */
-const NANO_STAGED_PRESET = `/** @type {import('nano-staged').Configuration} */
+const NANO_STAGED_CONFIG = `import { NANO_STAGED_PRESET } from '@mote-js/conventions/nanostaged';
+
+/** @type {import('nano-staged').Configuration} */
 export default {
-	'*.{js,ts}': ['eslint --fix', 'stylelint --fix', 'biome check --write'],
-	'*.css': ['stylelint --fix', 'biome check --write'],
-	'*.json': ['biome check --write'],
+	...NANO_STAGED_PRESET,
 };
 `;
 
@@ -37,7 +37,7 @@ function writeIfMissing(relPath: string, contents: string): void {
 }
 
 writeIfMissing('.husky/pre-commit', PRE_COMMIT_HOOK);
-writeIfMissing('nano-staged.js', NANO_STAGED_PRESET);
+writeIfMissing('nano-staged.js', NANO_STAGED_CONFIG);
 
 console.info(
   [

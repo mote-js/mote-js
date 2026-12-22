@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { syncVersions } from '../src/cli/helpers/sync.js';
+import { syncPnpmWorkspace, syncVersions, syncWorkflowPnpmVersion } from '../src/cli/helpers/sync.js';
 
 let root = '';
 
@@ -78,6 +78,104 @@ describe('syncVersions', () => {
     stage({ devDependencies: { '@biomejs/biome': '2.6.10' } });
     expect(() => {
       syncVersions(root);
+    }).not.toThrow();
+  });
+});
+
+describe('syncPnpmWorkspace', () => {
+  /** Пишет `pnpm-workspace.yaml` и манифест с объявленной версией пакета. */
+  const stageWorkspace = (manifest: Record<string, unknown>, workspace: string): string => {
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify(manifest));
+    const workspacePath = path.join(root, 'pnpm-workspace.yaml');
+    fs.writeFileSync(workspacePath, workspace);
+    return workspacePath;
+  };
+
+  it('переставляет пин exclude на версию из манифеста', () => {
+    const workspacePath = stageWorkspace(
+      { dependencies: { '@mote-js/sort-core': '0.3.0' } },
+      'minimumReleaseAgeExclude:\n  - "@mote-js/sort-core@0.2.0"\n',
+    );
+    syncPnpmWorkspace(root);
+    expect(fs.readFileSync(workspacePath, 'utf-8')).toContain('- "@mote-js/sort-core@0.3.0"');
+  });
+
+  it('сохраняет отступ записи и срезает компараторы диапазона', () => {
+    const workspacePath = stageWorkspace(
+      { devDependencies: { '@mote-js/sort-core': '^0.3.0' } },
+      'minimumReleaseAgeExclude:\n  - @mote-js/sort-core@0.2.0\n',
+    );
+    syncPnpmWorkspace(root);
+    expect(fs.readFileSync(workspacePath, 'utf-8')).toBe('minimumReleaseAgeExclude:\n  - @mote-js/sort-core@0.3.0\n');
+  });
+
+  it('не трогает чужие блоки и пакеты, отсутствующие в манифесте', () => {
+    const workspace = [
+      'onlyBuiltDependencies:',
+      '  - esbuild',
+      'minimumReleaseAgeExclude:',
+      '  - "@other/pkg@1.0.0"',
+      'packages:',
+      '  - "packages/*"',
+    ].join('\n');
+    const workspacePath = stageWorkspace({ dependencies: { '@mote-js/sort-core': '0.3.0' } }, workspace);
+    syncPnpmWorkspace(root);
+    expect(fs.readFileSync(workspacePath, 'utf-8')).toBe(workspace);
+  });
+
+  it('молчит без pnpm-workspace.yaml', () => {
+    stage({ devDependencies: { '@biomejs/biome': '2.6.10' } });
+    expect(() => {
+      syncPnpmWorkspace(root);
+    }).not.toThrow();
+  });
+});
+
+describe('syncWorkflowPnpmVersion', () => {
+  /** Пишет workflow с пином `pnpm/action-setup` и возвращает его путь. */
+  const stageWorkflow = (body: string): string => {
+    const dir = path.join(root, '.github', 'workflows');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'ci.yml');
+    fs.writeFileSync(file, body);
+    return file;
+  };
+
+  /** Тело workflow с `pnpm/action-setup`, запинённым на указанный мажор. */
+  const pin = (major: string): string =>
+    ['steps:', '  - uses: pnpm/action-setup@v6.1.1', '    with:', `      version: ${major}`, ''].join('\n');
+
+  it('поднимает мажор, когда CI отстал локального', () => {
+    const file = stageWorkflow(pin('11'));
+    syncWorkflowPnpmVersion(root, 12);
+    expect(fs.readFileSync(file, 'utf-8')).toContain('version: 12');
+  });
+
+  it('оставляет мажор, когда CI впереди локального', () => {
+    const file = stageWorkflow(pin('13'));
+    syncWorkflowPnpmVersion(root, 12);
+    expect(fs.readFileSync(file, 'utf-8')).toContain('version: 13');
+    expect(vi.mocked(console.warn)).toHaveBeenCalled();
+  });
+
+  it('не переписывает файл, когда пин уже совпадает', () => {
+    const file = stageWorkflow(pin('12'));
+    const before = fs.readFileSync(file, 'utf-8');
+    syncWorkflowPnpmVersion(root, 12);
+    expect(fs.readFileSync(file, 'utf-8')).toBe(before);
+    expect(vi.mocked(console.warn)).not.toHaveBeenCalled();
+  });
+
+  it('предупреждает о pnpm/action-setup без пина версии', () => {
+    const file = stageWorkflow(['steps:', '  - uses: pnpm/action-setup@v6.1.1', ''].join('\n'));
+    syncWorkflowPnpmVersion(root, 12);
+    expect(fs.readFileSync(file, 'utf-8')).toContain('pnpm/action-setup@v6.1.1');
+    expect(vi.mocked(console.warn)).toHaveBeenCalled();
+  });
+
+  it('молчит без каталога workflow', () => {
+    expect(() => {
+      syncWorkflowPnpmVersion(root, 12);
     }).not.toThrow();
   });
 });

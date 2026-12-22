@@ -24,8 +24,8 @@
       <td>{one.minutes}</td>
       <td>{one.tags.join(', ')}</td>
       <td class="table__actions">
-        <form method="post" action="/admin" onsubmit="drop">
-          <input type="hidden" name="_delete" value="{one.slug}">
+        <form action="/admin" method="post" onsubmit="drop">
+          <input name="_delete" type="hidden" value="{one.slug}">
           <button type="submit" data-kind="danger">Удалить</button>
         </form>
       </td>

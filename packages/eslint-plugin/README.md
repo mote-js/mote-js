@@ -1,18 +1,17 @@
 # @mote-js/eslint-plugin
 
-ESLint rules of the Mote JS conventions plus a flat-config factory that turns them on with the
-values the stack picked.
+ESLint hygiene rules of the Mote JS conventions plus a flat-config factory that turns them on.
 
 ## Namespaces
 
 | Namespace | Rules | Shipped by |
 | --- | --- | --- |
 | `mote/*` | the hygiene rules implemented in this package | `@mote-js/eslint-plugin` |
-| `mote-sort/*` | `module-order`, `declaration-spacing` | `@mote-js/sort-core` |
+| `code-sort/*` | `module-order`, `declaration-spacing` and more | `eslint-plugin-code-sort` |
 
-The factory registers both plugins, so a config written against it does not import the engine
-separately. This package does not re-host the ordering rules under `mote/*`: the namespace in a rule
-id says which package owns the behaviour behind it.
+The ordering rules are not hosted here: they live in the external sorter `eslint-plugin-code-sort`,
+which consumes the `@mote-js/sort-core` engine. This package does not re-host them under `mote/*`:
+the namespace in a rule id says which package owns the behaviour behind it.
 
 ## Rules
 
@@ -30,8 +29,7 @@ export default [
   ...createMoteEslintStack({
     capabilities: { hygiene: 'recommended' },
     rules: {
-      'mote-sort/declaration-spacing': 'error',
-      'mote-sort/module-order': 'error',
+      'mote/void-requires-catch': 'error',
     },
   }),
 ];
@@ -41,14 +39,13 @@ export default [
 | --- | --- |
 | `capabilities` | which layers the stack owns, for example `hygiene: 'recommended'`. |
 | `ignoreGlobs` | extra globs the stack excludes on top of its defaults. |
-| `messagesLocale` | report language of the rules this stack turns on. |
 | `rules` | rule ids with severity; an id left out stays off. |
-| `values` | values handed to the rules as their options: `moduleRanks`, the ranking allowances, `isThrowGuardLazyConstEnabled`. |
 
 In practice the entry point is `createRecommendedEslintStack` from `@mote-js/conventions`, which
-composes this factory with the third-party layers of the stack.
+composes this factory with the sorter and the third-party layers of the stack.
 
 ## Related packages
 
-`@mote-js/sort-core` ships the ordering engine, `@mote-js/stylelint-plugin` the CSS rules under
-`mote-css/*`, and `@mote-js/conventions` composes all of them into a stack.
+`eslint-plugin-code-sort` ships the ordering rules under `code-sort/*` on top of the
+`@mote-js/sort-core` engine, `@mote-js/stylelint-plugin` the CSS rules under `mote-css/*`, and
+`@mote-js/conventions` composes all of them into a stack.

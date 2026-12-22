@@ -31,8 +31,8 @@ npm install -D @mote-js/sort-core
 ## Using the ready-made rules
 
 `moteSortPlugin` carries the single built-in canon: UPPER_SNAKE constants, factory callables,
-camelCase data, `let`, functions, executable code, exports. Its rules are published under the
-`mote-sort` namespace:
+camelCase data, `let`, functions, executable code, exports. Under this package the rules live in
+the `mote-sort` namespace:
 
 ```js
 // eslint.config.js
@@ -50,8 +50,10 @@ export default [
 ];
 ```
 
-In practice this plugin is registered by `@mote-js/eslint-plugin`, which wires the rules into the
-recommended stack together with the rest of the conventions.
+For the conventions stack this face is superseded: `eslint-plugin-code-sort` publishes the same
+rules as `code-sort/module-order` and `code-sort/declaration-spacing`, and `@mote-js/conventions`
+registers that plugin in the recommended stack. The `mote-sort` face stays for hosts that wire the
+engine directly.
 
 ## Fixes
 
@@ -140,5 +142,6 @@ export default [
 
 ## Related packages
 
-`@mote-js/eslint-plugin` applies this engine to the mote-js conventions; `eslint-plugin-code-sort`
-publishes the Svelte and Vue canons built on top of it.
+`eslint-plugin-code-sort` publishes the ordering rules on top of this engine —
+`code-sort/module-order`, `code-sort/declaration-spacing` — together with the Svelte and Vue
+canons; `@mote-js/conventions` wires them into the recommended stack.

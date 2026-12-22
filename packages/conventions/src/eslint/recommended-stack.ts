@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import markdown from '@eslint/markdown';
 import { type CreateMoteEslintStackOptions, createMoteEslintStack } from '@mote-js/eslint-plugin';
+import codeSort from 'eslint-plugin-code-sort';
 import jsdoc from 'eslint-plugin-jsdoc';
 import perfectionist from 'eslint-plugin-perfectionist';
 import unicorn from 'eslint-plugin-unicorn';
@@ -8,15 +9,21 @@ import unusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 
+import { mergeOrderingRules } from './engine-rules.js';
+
+import type { MessagesLocale } from '@mote-js/sort-core';
 import type { Linter } from 'eslint';
+import type { MoteLintValues } from './mote-lint-values.js';
 
 type RecommendedEslintStackOptions = {
   capabilities?: CreateMoteEslintStackOptions['capabilities'];
   isCI?: boolean;
-  messagesLocale?: CreateMoteEslintStackOptions['messagesLocale'];
+  messagesLocale?: MessagesLocale;
   rules?: Record<string, Linter.RuleEntry>;
-  /** Values forwarded to the `@mote-js` layer of the stack. */
+  /** Options of the `@mote-js` hygiene layer of the stack. */
   stackOptions?: CreateMoteEslintStackOptions;
+  /** Values handed to the ordering rules: canon, ranking allowances, throw-guard switch. */
+  values?: Partial<MoteLintValues>;
 };
 
 export function createRecommendedEslintStack(options: RecommendedEslintStackOptions = {}): Linter.Config[] {
@@ -29,6 +36,11 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
   const messagesLocale = options.messagesLocale ?? 'en';
   const capabilities = options.capabilities ?? { hygiene: 'recommended' };
   const stackRules = options.rules ?? {};
+
+  // The sorter rules take their options from the composer's values; the hygiene
+  // layer below receives the same rule map and merges its own rules into it.
+  const orderingRules: Record<string, Linter.RuleEntry> = { ...stackRules };
+  mergeOrderingRules(orderingRules, options.values, messagesLocale);
 
   return [
     js.configs.recommended,
@@ -232,9 +244,19 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
     ...createMoteEslintStack({
       ...options.stackOptions,
       capabilities,
-      messagesLocale,
       rules: stackRules,
     }),
+
+    {
+      plugins: {
+        'code-sort': codeSort,
+      },
+    },
+
+    {
+      files: ['**/*.js', '**/*.mjs', '**/*.cjs', '**/*.ts', '**/*.tsx'],
+      rules: orderingRules,
+    },
 
     {
       // Documentation samples show the shape a consumer writes: a flat config is
