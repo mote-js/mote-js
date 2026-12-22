@@ -2,8 +2,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-import { buildPackage, runTsc } from '../../tooling/bin/rolldown/build-package.mjs';
+import { buildPackage, runTsc } from '@mote-js/tooling/bin/rolldown/build-package.mjs';
 
 const CLI_EXTERNAL = [
   'markdownlint-cli2',

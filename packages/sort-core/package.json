@@ -4,6 +4,9 @@
     "url": "https://github.com/mote-js/mote-js/issues"
   },
   "description": "Framework-agnostic script/module ordering engine — ESLint rule primitives and spacing core.",
+  "devDependencies": {
+    "@mote-js/tooling": "*"
+  },
   "exports": {
     ".": {
       "default": "./build/index.js",

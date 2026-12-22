@@ -3,6 +3,15 @@
 All notable changes to `@mote-js/core` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- `E_CAMEL_CASE_ATTRIBUTE` — the template parser rejects a camelCase attribute name on a
+  non-foreign tag: markup attributes are kebab-case, camelCase lives in `m-bind` object keys.
+  Foreign contexts (`<svg viewBox>`, `<math>`) keep their spelling; directive values and
+  interpolations are untouched.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

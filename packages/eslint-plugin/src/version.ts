@@ -4,6 +4,6 @@
  */
 const ESLINT_PLUGIN_NAME = '@mote-js/eslint-plugin';
 
-const ESLINT_PLUGIN_VERSION = '0.3.0';
+const ESLINT_PLUGIN_VERSION = '0.4.0';
 
 export { ESLINT_PLUGIN_NAME, ESLINT_PLUGIN_VERSION };

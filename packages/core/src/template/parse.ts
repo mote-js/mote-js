@@ -786,7 +786,20 @@ export function parseTemplate(source: string, options: ParseOptions = {}): Parse
       checkDirective(el, attr);
       return;
     }
-    if (el.inForeignContext || el.isComponent) {
+    if (el.inForeignContext) {
+      return;
+    }
+    // Markup attributes are kebab-case: camelCase belongs to object keys (`m-bind`), not to the tag (2.2).
+    if (attr.name !== attr.lowerName) {
+      report(
+        'E_CAMEL_CASE_ATTRIBUTE',
+        attr.start,
+        attr.end,
+        `"${attr.name}" is written in camelCase; markup attributes are kebab-case (2.2)`,
+      );
+      return;
+    }
+    if (el.isComponent) {
       return;
     }
     if (!isKnownDomAttribute(attr.name)) {

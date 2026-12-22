@@ -11,7 +11,7 @@
 - `packages/eslint-plugin` — `@mote-js/eslint-plugin`, `mote/*` hygiene-правила (`boolean-flag-naming`, `forbidden-filename-patterns`, `no-class-suffix-identifier`, `void-requires-catch`) и фабрика `createMoteEslintStack`.
 - `packages/stylelint-plugin` — `@mote-js/stylelint-plugin`, `mote-css/*` правила BEM и фабрика `createMoteCssStylelintConfig`.
 - `packages/conventions` — `@mote-js/conventions`, композитор: пресеты `./eslint` / `./stylelint` / `./postcss` / `./biome` / `./markdownlint`, `./agents/RULES.md`, бинарь `conventions` (`lint`, `md-lint`, `renew`, `setup-agents`, `setup-hooks`). Сам правил не содержит — только собирает чужие.
-- `packages/tooling` — приватный тулинг (`@mote-js/tooling`): скрипты репозитория (генерация справочника правил, публикация). В реестр не идёт.
+- `tooling` — приватный тулинг (`@mote-js/tooling`): скрипты репозитория (генерация справочника правил, публикация). В реестр не идёт; воркспейс лежит в корне, а не в `packages/`, и проходит те же гейты — lint и typecheck.
 - `examples/cookbook` — приватный пилот на воркспейсе: кулинарный блог с публичной частью (SSG, `og:`-теги, JSON-LD `Recipe`, поиск по строке запроса) и админкой (сессия в middleware, CRUD через `mutate`). Строится тем же `@mote-js/core`, чем проверяется, что на фреймворке можно написать приложение, а не только пройти тесты.
 - `docs/` — документация; эталон синтаксиса — `docs/template-syntax.md`.
 

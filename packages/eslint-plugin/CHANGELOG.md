@@ -3,7 +3,33 @@
 All notable changes to `@mote-js/eslint-plugin` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
-## [0.3.0] - Unreleased
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- Template layer: `moteJsTemplateParser` — the mote-js template AST parser (htmlparser2
+  `Tokenizer`, span-accurate) — and its AST types (`MoteJsProgram`, `MoteJsElement`, …) ship
+  from this package, as does the boolean attribute dictionary (`BOOLEAN_SORT_ATTRIBUTE_PATTERN`):
+  the shared vocabulary of the template rules.
+- `mote/template-boolean-shorthand` rule: boolean attributes must use the shorthand form —
+  `="true"` and `=""` are reported with a fix to the bare name, any other static value is
+  reported without one (HTML presence means true; binding or removal is a human decision),
+  and reactive bindings (`disabled="{done}"`) stay untouched.
+- `mote/template-attribute-case` rule: attribute names on non-foreign tags must be kebab-case —
+  a camelCase name is reported with a fix to the kebab spelling (`isPrimary` → `is-primary`),
+  mirroring the template compiler's `E_CAMEL_CASE_ATTRIBUTE`; foreign contexts (`<svg viewBox>`,
+  `<math>`) keep their own spelling and are skipped.
+- `createMoteEslintStack` layers the template parser over `**/*.html` (glob option
+  `templateFiles`) and enables `mote/template-attribute-case` and `mote/template-boolean-shorthand`
+  at `error` when the `hasTemplateAttributeRules` capability is on; the block switches type-aware
+  rules off the way the framework stacks do, markdown fences excluded.
+
+### Changed
+
+- New dependency `htmlparser2` and new peer `typescript-eslint` — the stack factory reads
+  `ts.configs.disableTypeChecked` from it.
+
+## [0.3.0] - 2026-12-22
 
 ### Changed
 

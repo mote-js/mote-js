@@ -243,8 +243,8 @@ function checkComponentAttributes(
       if (isKnownDomAttribute(attr.name)) {
         continue;
       }
-      // Prop names are matched as written and in both styles 2.5 pairs: `is-primary` in markup, the
-      // camelCase key in the object.
+      // Markup attributes are kebab-case (the parser rejects camelCase); matching normalises the
+      // written kebab name to the camelCase prop key it declares (2.2, 2.5).
       const candidates = [attr.name, attr.lowerName, camelCase(attr.name), camelCase(attr.lowerName)];
       if (candidates.some((name) => declared.has(name) || declaredLower.has(name.toLowerCase()))) {
         continue;

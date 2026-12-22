@@ -152,11 +152,6 @@ describe('атрибуты компонента сверяются с его п�
     expect(attrs[0] ? shop.textOf(attrs[0]) : null).toBe('typo-thing="1"');
   });
 
-  it('kebab-case и camelCase пропса равноправны', () => {
-    expect(shop.result.diagnostics.some((d) => shop.textOf(d).includes('is-primary'))).toBe(false);
-    expect(shop.result.diagnostics.some((d) => shop.textOf(d).includes('isPrimary'))).toBe(false);
-  });
-
   it('без реестра компонентов проверка молчит', () => {
     const bare = check('shop');
     expect(bare.result.skipped).toBe('no-expressions');

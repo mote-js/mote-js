@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createMoteEslintStack } from '../src/create-mote-eslint-stack.js';
+import { moteJsTemplateParser } from '../src/template/parser.js';
 
 describe('createMoteEslintStack', () => {
   it('регистрирует mote-неймспейс и не эмитит settings', () => {
@@ -24,5 +25,24 @@ describe('createMoteEslintStack', () => {
     const configs = createMoteEslintStack({});
     const rulesBlock = configs.find((entry) => entry.rules)?.rules ?? {};
     expect(Object.keys(rulesBlock)).toHaveLength(0);
+  });
+
+  it('включает template-блок по capability hasTemplateAttributeRules', () => {
+    const off = createMoteEslintStack({ capabilities: { hygiene: 'recommended' } });
+    expect(off.some((entry) => entry.rules?.['mote/template-boolean-shorthand'] !== undefined)).toBe(false);
+
+    const on = createMoteEslintStack({
+      capabilities: { hasTemplateAttributeRules: true },
+      templateFiles: 'src/**/*.html',
+    });
+    const templateBlock = on.find((entry) => entry.rules?.['mote/template-boolean-shorthand'] !== undefined);
+    expect(templateBlock?.files).toEqual(['src/**/*.html']);
+    expect(templateBlock?.rules?.['mote/template-attribute-case']).toBe('error');
+    expect(templateBlock?.rules?.['mote/template-boolean-shorthand']).toBe('error');
+    expect(templateBlock?.languageOptions?.parser).toBe(moteJsTemplateParser);
+
+    const defaulted = createMoteEslintStack({ capabilities: { hasTemplateAttributeRules: true } });
+    const defaultedBlock = defaulted.find((entry) => entry.rules?.['mote/template-boolean-shorthand'] !== undefined);
+    expect(defaultedBlock?.files).toEqual(['**/*.html']);
   });
 });

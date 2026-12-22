@@ -2,7 +2,13 @@
   "bugs": {
     "url": "https://github.com/mote-js/mote-js/issues"
   },
+  "dependencies": {
+    "htmlparser2": "12.0.0"
+  },
   "description": "Hygiene ESLint rules with flat-config factory.",
+  "devDependencies": {
+    "@mote-js/tooling": "*"
+  },
   "exports": {
     ".": {
       "default": "./build/index.js",
@@ -22,7 +28,8 @@
     "@typescript-eslint/utils": ">=8.0.0 <9",
     "eslint": ">=10.14.0 <11.0.0",
     "minimatch": ">=11.0.0 <12",
-    "typescript": ">=5.4.0 <7"
+    "typescript": ">=5.4.0 <7",
+    "typescript-eslint": ">=8.0.0 <9"
   },
   "publishConfig": {
     "access": "public"
@@ -39,5 +46,5 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "type": "module",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

@@ -3,6 +3,42 @@
 All notable changes to `@mote-js/conventions` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.4.0] - 2026-12-22
+
+### Changed
+
+- `eslint-plugin-code-sort` pinned at 0.4.3, skipping the deprecated 0.4.2: its `peerDependencies`
+  were written as exact versions (`typescript: 6.0.3` among them), which fails installation with
+  `ERESOLVE` on any host below TypeScript 6; 0.4.3 carries ranges again. 0.4.3 also normalizes
+  kebab-case boolean names (`is-primary`, `has-submit-button`) to camelCase before the pattern
+  check, so they land in the boolean group after valued attributes in template ordering.
+- `@mote-js/eslint-plugin` pinned at 0.4.0: the plugin owns the mote-js template layer now —
+  the template parser (`moteJsTemplateParser`), the template AST types, and the boolean
+  attribute dictionary (`BOOLEAN_SORT_ATTRIBUTE_PATTERN`) ship from it.
+- Peer ranges widened where a host on `pnpm update --latest` would leave the contract:
+  `@eslint/markdown` accepts `^8 || ^9`, `eslint-plugin-unicorn` accepts `^79 || ^80 || ^81`
+  — the majors the tool keeps up with, so `checkPeerRanges` stops warning permanently.
+
+### Added
+
+- Template linting: the stack enables the `hasTemplateAttributeRules` capability by default,
+  which layers the mote-js template parser over `**/*.html` and turns
+  `mote/template-attribute-case` and `mote/template-boolean-shorthand` on at `error`: a
+  camelCase attribute name is fixed to kebab-case (mirroring the template compiler's
+  `E_CAMEL_CASE_ATTRIBUTE`), and a boolean attribute written `="true"` or `=""` is reported
+  with a fix to the bare form, any other static value is reported without one (HTML presence
+  means true; binding or removal is a human decision). A host opts out through an explicit
+  `capabilities: { hasTemplateAttributeRules: false }`.
+- `conventions publish [--dry-run]`: the publish gate as a command — it walks the workspaces,
+  refuses local (`link:`/`file:`/`workspace:`) dependency and peer specs, and prints what the
+  next push ships (local version strictly ahead of `npm view`) versus skips. It never
+  publishes; the gate itself stays in CI, with provenance and the token.
+
+### Documentation
+
+- The README notes that `renew` executes the installed CLI: update `@mote-js/conventions` itself
+  before running it, so a host never drives the pass with an outdated binary.
+
 ## [0.3.0] - 2026-12-22
 
 ### Changed

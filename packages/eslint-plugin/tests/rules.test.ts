@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { motePlugin } from '../src/plugin.js';
 
-const HYGIENE_RULES = [
+const PLUGIN_RULES = [
   'boolean-flag-naming',
   'forbidden-filename-patterns',
   'no-class-suffix-identifier',
+  'template-attribute-case',
+  'template-boolean-shorthand',
   'void-requires-catch',
 ];
 
 describe('mote plugin surface', () => {
-  it('hosts the hygiene rules it implements', () => {
-    expect(Object.keys(motePlugin.rules ?? {}).sort()).toEqual(HYGIENE_RULES);
+  it('hosts the rules it implements', () => {
+    expect(Object.keys(motePlugin.rules ?? {}).sort()).toEqual(PLUGIN_RULES);
   });
 });

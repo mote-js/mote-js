@@ -5,5 +5,8 @@
   },
   "name": "@mote-js/tooling",
   "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
   "type": "module"
 }

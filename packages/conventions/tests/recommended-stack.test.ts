@@ -85,3 +85,29 @@ describe('createRecommendedEslintStack — ordering layer', () => {
     expect(options).not.toHaveProperty('isThrowGuardLazyConstEnabled');
   });
 });
+
+describe('createRecommendedEslintStack — template layer', () => {
+  it('включает template-правила регистра и булева краткого формы с template-парсером на **/*.html', () => {
+    const configs = createRecommendedEslintStack();
+    const templateBlock = configs.find((entry) => entry.rules?.['mote/template-boolean-shorthand'] !== undefined);
+    expect(templateBlock?.rules?.['mote/template-attribute-case']).toBe('error');
+    expect(templateBlock?.rules?.['mote/template-boolean-shorthand']).toBe('error');
+    expect(templateBlock?.files).toContain('**/*.html');
+    expect(templateBlock?.languageOptions?.parser).toBeDefined();
+  });
+
+  it('хост выключает template-слой явным флагом', () => {
+    const configs = createRecommendedEslintStack({
+      capabilities: { hasTemplateAttributeRules: false },
+    });
+    expect(configs.some((entry) => entry.rules?.['mote/template-boolean-shorthand'] !== undefined)).toBe(false);
+  });
+
+  it('сохраняет template- и hygiene-дефолты при host-перекрытии capabilities', () => {
+    const configs = createRecommendedEslintStack({
+      capabilities: { hygiene: 'recommended' },
+    });
+    expect(configs.some((entry) => entry.rules?.['mote/template-boolean-shorthand'] !== undefined)).toBe(true);
+    expect(configs.some((entry) => entry.rules?.['mote/void-requires-catch'] !== undefined)).toBe(true);
+  });
+});

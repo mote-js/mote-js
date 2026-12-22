@@ -20,6 +20,8 @@
 const ERROR_MESSAGES = {
   /** A button was written with no `type`, and a form reads the missing one as submit (2.11). */
   E_BUTTON_WITHOUT_TYPE: 'a <button> has no type: inside a form the missing one means submit (2.11)',
+  /** An attribute name in camelCase: markup attributes are kebab-case; camelCase is for object keys (2.2). */
+  E_CAMEL_CASE_ATTRIBUTE: 'an attribute is written in camelCase; markup attributes are kebab-case (2.2)',
   /** A cookie name or value is one a `Set-Cookie` header cannot carry (6). */
   E_COOKIE_INVALID: 'a cookie name or value is not one a Set-Cookie header can carry (6)',
   /** A component stylesheet that PostCSS cannot read; the position is in the file the author has open (7). */

@@ -3,6 +3,9 @@
     "url": "https://github.com/mote-js/mote-js/issues"
   },
   "description": "BEM and filename conventions for Stylelint.",
+  "devDependencies": {
+    "@mote-js/tooling": "*"
+  },
   "exports": {
     ".": "./build/index.js",
     "./create-config": "./build/create-mote-css-stylelint-config.js"

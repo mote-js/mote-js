@@ -12,6 +12,7 @@ type PackageJson = {
   devDependencies?: Record<string, string>;
   name?: string;
   peerDependencies?: Record<string, string>;
+  version?: string;
 };
 
 /**

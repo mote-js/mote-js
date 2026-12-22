@@ -2,8 +2,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-import { buildPackage } from '../../tooling/bin/rolldown/build-package.mjs';
+import { buildPackage } from '@mote-js/tooling/bin/rolldown/build-package.mjs';
 
 const EXTERNAL = ['@typescript-eslint/utils', 'eslint', 'typescript'];
 

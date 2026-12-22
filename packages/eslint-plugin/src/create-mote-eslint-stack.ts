@@ -1,4 +1,7 @@
+import ts from 'typescript-eslint';
+
 import { motePlugin } from './plugin.js';
+import { moteJsTemplateParser } from './template/parser.js';
 
 import type { Linter } from 'eslint';
 import type { CreateMoteEslintStackOptions } from './types/mote-lint-values.js';
@@ -26,7 +29,7 @@ function createMoteEslintStack(options: CreateMoteEslintStackOptions = {}): Lint
 
   const ignores = [...DEFAULT_IGNORES, ...(options.ignoreGlobs ?? [])];
 
-  return [
+  const configs: Linter.Config[] = [
     {
       plugins: {
         mote: motePlugin,
@@ -41,6 +44,39 @@ function createMoteEslintStack(options: CreateMoteEslintStackOptions = {}): Lint
       rules: inputRules,
     },
   ];
+
+  if (options.capabilities?.hasTemplateAttributeRules) {
+    configs.push(createTemplateBlock(options.templateFiles ?? '**/*.html'));
+  }
+
+  return configs;
+}
+
+/**
+ * Template layer: the mote-js parser yields a template AST with no TypeScript program, so the
+ * type-aware rules of a global `strictTypeChecked` cannot run on a template file and crash in
+ * `getParserServices`. `consistent-type-imports` is NOT in `disableTypeChecked`
+ * (typescript-eslint categorises it as stylistic), so it is turned off here explicitly. Markdown
+ * code fences stay illustrative and are skipped.
+ *
+ * @param templateFiles Glob of the mote-js template files the block covers.
+ * @returns Config for the template layer.
+ */
+function createTemplateBlock(templateFiles: string): Linter.Config {
+  return {
+    ...ts.configs.disableTypeChecked,
+    files: [templateFiles],
+    ignores: ['**/*.md/**'],
+    languageOptions: {
+      parser: moteJsTemplateParser,
+    },
+    rules: {
+      ...ts.configs.disableTypeChecked.rules,
+      '@typescript-eslint/consistent-type-imports': 'off',
+      'mote/template-attribute-case': 'error',
+      'mote/template-boolean-shorthand': 'error',
+    },
+  };
 }
 
 function mergeHygieneRules(

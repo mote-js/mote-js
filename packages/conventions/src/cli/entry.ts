@@ -6,6 +6,7 @@ if (!subcommand || subcommand === 'help' || subcommand === '--help') {
 
 Subcommands:
   lint           ESLint, Stylelint, Markdown, Biome, typecheck
+  publish        Preview the publish gate: what the next push ships, local specs refused
   renew          Refresh dependencies and tooling pins
   md-lint        Markdownlint only
   setup-agents   Merge agents/RULES.md into AGENTS.md
@@ -17,6 +18,9 @@ Subcommands:
 if (subcommand === 'lint') {
   process.argv = [nodePath, scriptPath, ...rest];
   await import('./lint-cmd.js');
+} else if (subcommand === 'publish') {
+  process.argv = [nodePath, scriptPath, ...rest];
+  await import('./publish-cmd.js');
 } else if (subcommand === 'renew') {
   process.argv = [nodePath, scriptPath, ...rest];
   await import('./renew-cmd.js');

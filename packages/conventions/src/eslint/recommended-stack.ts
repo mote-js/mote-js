@@ -34,7 +34,13 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
       (process.env.npm_lifecycle_event ?? '').includes('lint'));
 
   const messagesLocale = options.messagesLocale ?? 'en';
-  const capabilities = options.capabilities ?? { hygiene: 'recommended' };
+  // Defaults land before the host overrides: a host spreading `{ hygiene: 'recommended' }` keeps
+  // the template layer on, and opts out only through an explicit `hasTemplateAttributeRules: false`.
+  const capabilities: NonNullable<CreateMoteEslintStackOptions['capabilities']> = {
+    hasTemplateAttributeRules: true,
+    hygiene: 'recommended',
+    ...options.capabilities,
+  };
   const stackRules = options.rules ?? {};
 
   // The sorter rules take their options from the composer's values; the hygiene

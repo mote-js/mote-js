@@ -70,10 +70,10 @@ export default [
     },
   },
 
-  // Тулинг репо (`packages/tooling`) исполняется Node'ом вне проекта `tsc`: тип-осознанные
+  // Тулинг репо (`tooling`) исполняется Node'ом вне проекта `tsc`: тип-осознанные
   // проверки там только мешают. Конфиги и `bin/*.js` уже снимает общий стек.
   {
-    files: ['packages/tooling/**/*.js'],
+    files: ['tooling/**/*.mjs'],
     ...ts.configs.disableTypeChecked,
   },
 ];

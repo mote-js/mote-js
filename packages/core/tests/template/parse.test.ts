@@ -153,6 +153,15 @@ describe('атрибуты', () => {
     expect(codes('<div unknown-thing="1"></div>')).toContain('E_UNKNOWN_ATTRIBUTE');
   });
 
+  it('camelCase-имя атрибута в разметке — ошибка компиляции', () => {
+    // 2.2: атрибуты разметки — kebab-case; camelCase — это ключи объекта (m-bind), а не атрибуты тега.
+    expect(codes('<my-card isPrimary></my-card>')).toContain('E_CAMEL_CASE_ATTRIBUTE');
+    expect(codes('<div strokeWidth="1"></div>')).toContain('E_CAMEL_CASE_ATTRIBUTE');
+    // kebab-case проходит; внутри svg (foreign context) регистр сохраняется — viewBox законен.
+    expect(codes('<my-card is-primary></my-card>')).toEqual([]);
+    expect(codes('<svg viewBox="0 0 1 1"></svg>')).toEqual([]);
+  });
+
   it('data-, aria- и on- проходят, события требуют значения', () => {
     expect(codes('<div data-id="1" aria-label="x" onclick="go()" data-x-y></div>')).toEqual([]);
     expect(codes('<div onclick></div>')).toContain('E_EVENT_WITHOUT_VALUE');
