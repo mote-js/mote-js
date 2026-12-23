@@ -3,6 +3,15 @@
 All notable changes to `@mote-js/core` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.4.0] - 2026-12-23
+
+### Changed
+
+- The build moved from a per-file `tsc` emit to a rolldown bundle: three entries — `dist/index.js`,
+  `dist/server/index.js`, `dist/vite/index.js` — plus shared chunks, so a module like `signals`
+  ships once per package instead of once per entry. Declarations still come from `tsc`
+  (`emitDeclarationOnly`), and the `exports` map is unchanged.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

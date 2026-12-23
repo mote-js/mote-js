@@ -9,6 +9,9 @@
     "postcss-selector-parser": "7.2.1"
   },
   "description": "Lightweight web framework: signals, an isomorphic renderer, file-based routing, SSR/SSG on Vite.",
+  "devDependencies": {
+    "@mote-js/tooling": "*"
+  },
   "engines": {
     "node": ">=24"
   },
@@ -64,7 +67,7 @@
     "url": "git+https://github.com/mote-js/mote-js.git"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node bin/build.js",
     "prepack": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -72,5 +75,5 @@
   "sideEffects": false,
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

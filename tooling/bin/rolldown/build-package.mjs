@@ -16,7 +16,7 @@ const require = createRequire(import.meta.url);
  * @property {'all'|'none'} [cleanBuildDir] Whether to wipe the output directory before building (`all`).
  * @property {boolean} [codeSplitting] Split into chunks instead of one file (`false`).
  * @property {string[]} [external] Module names kept out of the bundle — every transitive import of an entry must appear here or the bundle balloons (`[]`).
- * @property {string} entry Rolldown input.
+ * @property {string | string[] | Record<string, string>} entry Rolldown input — one entry, several sharing chunks under `codeSplitting`, or a name→path map whose keys name the output files.
  * @property {string} outFile Absolute output .js path.
  * @property {string} packageRoot Absolute package root.
  * @property {string} [tscProject] tsconfig path relative to `packageRoot`; runs before Rolldown when set.
