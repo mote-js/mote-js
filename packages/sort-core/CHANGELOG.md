@@ -3,6 +3,16 @@
 All notable changes to `@mote-js/sort-core` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.2.1] - 2026-12-24
+
+### Changed
+
+- The package builds into `dist/`, the folder the rest of the family publishes, and `exports` moves with it: the
+  specifier a consumer writes is untouched, only the resolved path changes.
+- The suite moves from `tests/` into `src/**/tests/`, each file named after the module whose folder sits beside
+  it. `files` still ships `src` — the sourcemaps of `dist/` point into it — and now excludes `!src/**/tests/**`,
+  so relocated tests stay out of a consumer's install; `tsconfig.build.json` excludes them from emission.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

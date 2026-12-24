@@ -10,11 +10,17 @@ const DEFAULT_IGNORES = ['**/.*', '**/.*/**', '**/*.generated.js', '**/*.generat
 
 const HYGIENE_RECOMMENDED_RULES: Record<string, Linter.RuleEntry> = {
   'mote/boolean-flag-naming': 'error',
+  // One template for a suite: `<module dir>/tests/<module>.test.ts`. `allow` grants that shape only — a
+  // nested `tests/<area>/x.test.ts` and a suite sitting beside its module both fall back into `forbid` —
+  // while `requiresModulePair` makes the name mean something: the file has to carry the name of a module
+  // that really lies next to its `tests` folder, so a renamed module drags its suite after it instead of
+  // leaving an orphan behind.
   'mote/forbidden-filename-patterns': [
     'error',
     {
-      allow: ['**/__tests__/**', 'tests/**'],
+      allow: ['**/tests/*.test.ts'],
       forbid: ['**/*.spec.ts', '**/*.test.ts'],
+      requiresModulePair: true,
     },
   ],
   'mote/no-class-suffix-identifier': 'error',

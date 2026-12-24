@@ -5,10 +5,10 @@
     "declarationMap": true,
     "emitDeclarationOnly": true,
     "noEmit": false,
-    "outDir": "build",
+    "outDir": "dist",
     "rootDir": "src"
   },
-  "exclude": ["src/**/__tests__/**"],
+  "exclude": ["src/**/tests/**"],
   "extends": "./tsconfig.json",
   "include": ["src/**/*.ts"],
   "references": [{ "path": "../sort-core/tsconfig.build.json" }]

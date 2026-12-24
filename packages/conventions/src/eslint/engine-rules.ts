@@ -75,7 +75,9 @@ function mergeRuleOptions(
     if (RULE_OFF.has(entry)) {
       return entry;
     }
-    return ['error', ruleOptions];
+    // A rule named by severity alone is the host choosing that severity, so the merge keeps it and adds the
+    // options; substituting the stack's own default here would swallow `warn` and leave only `off` working.
+    return [entry, ruleOptions] as Linter.RuleEntry;
   }
   if (Array.isArray(entry)) {
     const [severity, opts = {}] = entry as [unknown, Record<string, unknown>?];
@@ -87,4 +89,4 @@ function mergeRuleOptions(
   return entry;
 }
 
-export { mergeOrderingRules };
+export { DECLARATION_SPACING_RULE, MODULE_ORDER_RULE, mergeOrderingRules };

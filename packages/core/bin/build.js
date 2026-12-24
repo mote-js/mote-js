@@ -2,7 +2,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildPackage } from '@mote-js/tooling/bin/rolldown/build-package.mjs';
+import { buildPackage } from '@mote-js/conventions/rolldown';
 
 // Три входа — публичный API, сервер и Vite-плагин — делят `err-code`, `renderer`, `router`, `signals`
 // и `template`: code splitting держит каждый общий модуль в одном чанке, чтобы хост, импортирующий

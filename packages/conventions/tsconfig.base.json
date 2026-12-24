@@ -1,0 +1,16 @@
+{
+  // Базовый `tsconfig` пакетов и хостов конвенции: Node + ESM, проверка без эмиссии. Подключение —
+  // `"extends": "@mote-js/conventions/tsconfig.base.json"`; сюда входят только те опции, которые
+  // повторяются слово в слово, а всё, что отличает пакет (`types`, `allowJs`, `checkJs`, глобы
+  // `include`), потребитель дополняет своим блоком `compilerOptions`.
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2024",
+    "verbatimModuleSyntax": true
+  }
+}

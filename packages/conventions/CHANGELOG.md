@@ -3,6 +3,127 @@
 All notable changes to `@mote-js/conventions` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.5.0] - 2026-12-24
+
+### Added
+
+- `createRecommendedEslintStack()` reads the repository `.gitignore` into its ignore layer
+  (`gitignore?: boolean | string`, on by default): a host no longer restates `build/`, `dist/`,
+  `node_modules/` or `tmp/` in `eslint.config.js`, and the patterns resolve against the ignore file
+  (`gitignoreResolution`), so a package nested in a workspace inherits the root's list. `gitignore: false`
+  opts out, an explicit path names another file, and a missing file adds no block rather than throwing at
+  config load.
+- The ignore layer also skips minified assets (`**/*.min.*`) on its own. A vendored `foo.min.js` is machine
+  output Git keeps tracking, so reading the ignore file cannot reach it, and parsing one reports on code nobody
+  wrote; a host no longer adds its own `{ ignores: ['**/*.min.*'] }` block.
+- The Markdown baseline turns on `markdownlint-cli2`'s native `gitignore` option, so the generated folders
+  (`build/`, `dist/`, `tmp/`, `node_modules/`) are excluded by Git rather than by a hand-maintained list:
+  `.gitignore` is the ignore source of truth for every linter the package wires. Its `ignores` now hold only
+  the tracked fragments (`agents/**`, `packages/**/agents/**`), which is what makes a host's own
+  `.markdownlint-cli2.jsonc` redundant unless it changes a rule.
+- `createRecommendedEslintStack()` enables `code-sort/module-order` and `code-sort/declaration-spacing` at
+  `error` on its own: the ordering canon is the stack's contract rather than a per-host opt-in, so a host
+  names the two rules only to change a severity or switch one off, and its `eslint.config.js` can be a bare
+  spread of the stack.
+- New `./vitest` export — `createRecommendedVitestConfig({ aliases, from, include })` — carries the part of a
+  Vitest config that every package repeats: `root` taken from the config file, the `node` environment, the
+  `**/tests/**/*.test.ts` glob and the 30-second case timeout. The glob reads any `tests` folder at any depth,
+  which is where the layout puts a suite — beside the module it tests, inside `src` — so a package needs no
+  config of its own unless it narrows the sweep or adds non-TypeScript suites. Aliases are given relative to the
+  config file and resolved to the absolute paths Vite expects.
+- New `./tsconfig.base.json` export holds the `compilerOptions` the Node/ESM packages repeat word for word
+  (`module`/`moduleResolution: NodeNext`, `noEmit`, `noUncheckedIndexedAccess`, `skipLibCheck`, `strict`,
+  `target: ES2024`, `verbatimModuleSyntax`). A consumer extends it and layers only what differs — `types`,
+  `allowJs`/`checkJs`, its own `include` globs.
+- New `./nvmrc` carries the Node major the stack is tested on, and the new `conventions setup-nvmrc` writes it
+  into the host's `.nvmrc` — the file `actions/setup-node` reads before any install, so it stays tracked rather
+  than linked or generated on demand. The command also compares the pin with the host's `engines.node` and
+  warns when the two name different majors; the supported range itself stays the host's to declare.
+- New `./vscode/settings` and `./vscode/extensions` layers carry the editor settings every repository on the
+  stack asks for, and the new `conventions setup-vscode` subcommand converges a host's `.vscode/settings.json`
+  and `.vscode/extensions.json` onto them: shared values and nested blocks win, string lists are unioned so a
+  host adds its languages and extensions without restating the shared ones, keys the layers never name stay
+  as written, and the file keeps the indentation the repository uses — the host's own part (`stylelint.validate`,
+  a framework formatter, a vendored schema) is what a developer edits. A file that does not parse is reported
+  and left alone rather than overwritten.
+- New `./rolldown` export carries the bundling pipeline each package repeated: `runTsc()` starts `tsc -b` through
+  `node` rather than a package-manager shim, `buildPackage()` emits one ESM bundle with explicit `external`,
+  turns sourcemaps on only beside a declarations pass, mirrors ambient `.d.ts` files through `copyTypes` and
+  marks a shebang bundle executable. Wiping an output directory now also drops the matching `.tsbuildinfo`,
+  without which `tsc -b` considers the project current and leaves the directory empty. `rolldown` and
+  `typescript` are declared optional peers, so a host that imports only a config pulls neither. The monorepo's
+  packages import this export instead of `@mote-js/tooling/bin/rolldown/build-package.mjs`, and that copy is
+  gone: the forks had already drifted, the stamp invalidation living only in the private one and the ambient
+  copy only in the host's.
+- New `conventions build-pages` writes the GitHub Pages source a host scripted by hand: `site/_config.yml`,
+  `site/index.md` (the README under a Jekyll front matter) and a copy of `CHANGELOG.md`, with `title`,
+  `description` and `theme` read from the manifest's `site` block and `--title`, `--description`, `--theme` and
+  `--out` overriding it. A value that would parse as a YAML mapping is quoted, so a description carrying a
+  colon no longer breaks the Jekyll build.
+
+### Changed
+
+- The package bundles into `dist/`: `bin`, the `exports` map, `files` and `tsconfig.build.json` moved off
+  `build/`, and the rest of the monorepo's packages moved with them. One output folder name across the family
+  is what lets a repository `.gitignore` carry a single line for generated code. The import specifiers stay
+  unchanged — `@mote-js/conventions/eslint`, `/rolldown` and the rest resolve through `exports`, so the
+  directory behind them is invisible to a consumer.
+- `conventions build-pages` writes into `site/` by default now that `dist/` holds the bundle; a host points the
+  `source:` of its Pages job at that folder rather than at the published output.
+- The shipped Biome base lists `dist` and `site` in `files.includes` — `build` stays for a consumer that still
+  bundles there, the `site/build` entry goes as nothing writes it — and
+  `createMoteCssStylelintConfig()` ignores generated folders at any depth (`**/build/**`, `**/dist/**`) instead
+  of spelling out the monorepo layout, so a host with a nested workspace keeps working without overriding
+  `ignoreFiles`.
+- `@mote-js/eslint-plugin` is pinned at 0.5.0 — the release that moved its bundle to `dist/`, taught
+  `mote/forbidden-filename-patterns` to skip that segment, added `mote/no-default-export` and gave the filename
+  rule its module pairing. The dependency ships ahead of this one in the publish queue, and the exact pin is what
+  keeps `pnpm` linking the workspace copy rather than pulling the registry one.
+- `@mote-js/sort-core` and `@mote-js/stylelint-plugin` are pinned at 0.2.1 — the releases that carry the same
+  move of the bundle into `dist/` and the depth-independent `ignoreFiles` of `createMoteCssStylelintConfig()`
+  named above. Both ship ahead of this version in the publish queue.
+- The ban on `export default` stops being a selector inside `no-restricted-syntax` and becomes the rule
+  `mote/no-default-export`, enabled at `error`. A selector list is one entry, so the last matching block won it
+  whole: a host that found one legal shape in it — a mote component module is `export default { props, … }` —
+  had to switch off the inline-export and arrow bans that shared the entry. As a rule it is narrowed by path
+  through `ignore`, and the two remaining selectors stay in force wherever the ban was needed.
+- The recommended stack now carries the suite layout, because the plugin's hygiene defaults gained
+  `requiresModulePair` and an `allow` of exactly `**/tests/*.test.ts`: one flat `tests` folder per product
+  directory, named after a module that really sits beside it. A host no longer overrides
+  `mote/forbidden-filename-patterns` to admit `tests/**` or to bless `__tests__/`; it moves its suites, and
+  `typecheck`, `tsconfig.build.json` and the published `files` follow the move (`include: ["src/**/*.ts"]`,
+  `exclude: ["src/**/tests/**"]`, `"!src/**/tests/**"` where sources ship for sourcemaps).
+
+### Fixed
+
+- A package's own README stops failing its lint pass. The fence block of the recommended stack exempts
+  `**/*.md/*.js` and `**/*.md/*.ts` from the module-export canon and named only the `no-restricted-syntax`
+  selectors; once the default-export ban travelled as its own rule id, a sample showing the flat-config shape —
+  which is `export default` — survived the block that says a fence is exempt from it.
+
+### Documentation
+
+- `agents/RULES.md` records the shape these changes imply: a host lint config is thin by contract and carries
+  no hand-rolled ignore list nor a routine rule declaration, a suite lives in one flat `tests` folder beside the
+  module whose name it carries — the four legal pairings, the aspect tail and the root-level exemption included —
+  and a package that ships `src` excludes `**/tests/**` from it, so a test never reaches a consumer's install.
+  A tool folder that ships its own `.gitignore` (`.codegraph/`, `.serena/`, `.husky/_/`) is left out of the
+  repository root file, which ignores the folder from the inside instead, and a root pattern stands only where the
+  repository has a producer for that path. The `./tsconfig.base.json` and `./vitest` exports are named there as
+  the shared source the host configs extend or call rather than copy, `setup-vscode` and `setup-nvmrc` as the
+  commands `prepare` runs so an editor config and the Node pin stay projections of the shipped layer instead of a
+  second copy of it; `./rolldown` and `build-pages` are named as the build mechanics a host calls with its own
+  entries rather than forks.
+- The same contract names the guard a host puts in its workflows: `.nvmrc` is committed because `setup-node`
+  reads it before any install could generate it, so a step after the install reruns `setup-nvmrc` and fails on
+  `git diff --exit-code -- .nvmrc`. A pin raised here then surfaces as a red run in the consumer instead of as a
+  runner quietly building on a Node that consumer no longer supports.
+- And the same contract says where the type-check belongs: inside `conventions lint`, after the linters and after
+  the formatter, and only when lint came back clean — a type error reported against a tree the linters still want
+  to rewrite describes code that is about to move. `lint:fix` carries that same gate, CI gates on `pnpm lint` alone,
+  and the monorepo dropped the separate `Typecheck` step its workflow had grown: one order, one gate, one red
+  heading across the family, which is the arrangement `site-platform` had already settled on.
+
 ## [0.4.1] - 2026-12-23
 
 ### Fixed

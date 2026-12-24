@@ -38,7 +38,7 @@ export function createMoteCssStylelintConfig(options: CreateMoteCssStylelintConf
 
   return {
     extends: ['stylelint-config-standard', 'stylelint-config-recess-order'],
-    ignoreFiles: ['build/**', 'packages/*/build/**', '**/node_modules/**', ...(options.ignoreFiles ?? [])],
+    ignoreFiles: ['**/build/**', '**/dist/**', '**/node_modules/**', ...(options.ignoreFiles ?? [])],
     overrides: [
       {
         files: ['**/*.css'],

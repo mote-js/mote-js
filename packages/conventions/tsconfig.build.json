@@ -5,18 +5,20 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "noEmit": false,
-    "outDir": "build",
+    "outDir": "dist",
     "rootDir": "src",
     "skipLibCheck": true,
     "target": "ES2024",
     "types": ["node"]
   },
-  "exclude": ["src/cli/**"],
+  "exclude": ["src/cli/**", "src/**/tests/**"],
   "include": [
     "src/eslint/**/*.ts",
     "src/nanostaged/**/*.ts",
     "src/postcss/**/*.ts",
+    "src/rolldown/**/*.ts",
     "src/stylelint/**/*.ts",
+    "src/vitest/**/*.ts",
     "types/**/*.d.ts"
   ],
   "references": [

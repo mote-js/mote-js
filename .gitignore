@@ -1,8 +1,18 @@
+# Папки инструментов игнорируют себя сами: `.codegraph/`, `.serena/` и `.husky/_/` пишут собственный
+# `.gitignore` внутрь, поэтому в корневом их строк нет — наружу выходит только файл игнора.
+
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# `dist/` — вывод сборки каждого пакета, `dist-tarballs/` — packing-выход CI,
+# `*.tsbuildinfo` — метка инкрементального `tsc -b` рядом с проектом.
 tmp/
 node_modules/
 dist/
 dist-tarballs/
-build/
 *.tsbuildinfo
 *.log
 

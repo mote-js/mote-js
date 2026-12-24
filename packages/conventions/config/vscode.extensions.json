@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "DavidAnson.vscode-markdownlint",
+    "biomejs.biome",
+    "dbaeumer.vscode-eslint",
+    "editorconfig.editorconfig",
+    "oouo-diogo-perdigao.docthis",
+    "redhat.vscode-yaml",
+    "tobermory.es6-string-html"
+  ]
+}

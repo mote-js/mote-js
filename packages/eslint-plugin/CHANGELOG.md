@@ -3,6 +3,39 @@
 All notable changes to `@mote-js/eslint-plugin` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.5.0] - 2026-12-24
+
+### Added
+
+- New rule `mote/no-default-export` — `export default` is banned, and `ignore` names the paths where the form is
+  legal. The ban used to be a selector inside `no-restricted-syntax`, and a selector list is a single rule entry:
+  a host that needed the one legal shape it had — a mote component module is `export default { props, … }` — had
+  to switch off the restrictions sharing that entry with it. Standing as a rule, it is narrowed by path and the
+  sibling bans keep their severity. `createMoteEslintStack()` registers but does not enable it: the paths that
+  make a default export legal belong to a framework layer or a host, so the rule arrives with an `ignore`.
+- `mote/forbidden-filename-patterns` takes `requiresModulePair`. Beside the glob lists, a
+  `dir/tests/<name>.test.ts` has to carry the name of a module that really sits in `dir` — `dir/<name>.ts`,
+  `dir/<name>/index.ts`, `dir/index.ts`, or, when the suite is named after its own folder, at least one
+  production module inside it rather than a barrel invented to satisfy the rule. A dotted tail narrows the suite
+  to one aspect instead of naming a second module (`styles.plugin.test.ts` is still `styles.ts`), and a `tests`
+  folder at the launch directory stays exempt, because a cross-cutting suite there has no one module to pair
+  with. Findings carry the new `orphanTestFile` message id, so renaming a module drags its suite after it
+  instead of leaving an orphan behind.
+- `createMoteEslintStack({ capabilities: { hygiene: 'recommended' } })` states the suite layout as a convention
+  rather than a suggestion: `allow: ['**/tests/*.test.ts']` grants exactly one `tests` folder lying next to the
+  module it tests, `forbid: ['**/*.spec.ts', '**/*.test.ts']` rejects every other placement, and
+  `requiresModulePair: true` makes the granted name mean something. A host that wants the canon spreads the
+  stack; it no longer widens the rule in its own `eslint.config.js`.
+
+### Changed
+
+- The bundle ships from `dist/`: `exports` and `files` move off `build/`, the folder every package of the
+  family emits into, so a repository `.gitignore` keeps a single line for generated code. Import specifiers
+  stay unchanged — a consumer resolves the package through `exports` and never names the folder behind it.
+- `mote/forbidden-filename-patterns` skips a `dist` path segment beside `build` and `node_modules`: the rule
+  guards the sources a repository authors, and a generated bundle folder is not one whichever name the
+  layout gives it.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added

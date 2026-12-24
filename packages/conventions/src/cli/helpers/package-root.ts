@@ -7,7 +7,7 @@ const PACKAGE_NAME = '@mote-js/conventions';
 /**
  * Walks up from a module of the built CLI to the `@mote-js/conventions` package that owns it, so shipped
  * assets (`agents/RULES.md`, `markdownlint.jsonc`) are read from the installed package and never from the
- * host repository. Bundling collapses every `src/cli` module into `build/cli.js`, so a fixed number of `..`
+ * host repository. Bundling collapses every `src/cli` module into `dist/cli.js`, so a fixed number of `..`
  * segments cannot be trusted; only a manifest match can.
  * @param fromUrl The caller's own `import.meta.url`.
  * @returns Absolute path to the package root.

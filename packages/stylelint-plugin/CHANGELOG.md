@@ -3,6 +3,17 @@
 All notable changes to `@mote-js/stylelint-plugin` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.2.1] - 2026-12-24
+
+### Changed
+
+- The package builds into `dist/`, the folder the rest of the family publishes: `exports` (`.` and
+  `./create-config`) and `files` move with it, so the specifiers a consumer writes stay unchanged.
+- `createMoteCssStylelintConfig` excludes generated folders by shape — `**/build/**` and `**/dist/**` — in place
+  of the two paths of the repository that authored the defaults, which never matched a host's own output.
+- The suite moves from `tests/` into `src/**/tests/`, each file named after the module whose folder sits beside
+  it. `files` ships `dist` alone, so the relocation leaves the published tarball unchanged.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

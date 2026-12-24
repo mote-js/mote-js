@@ -27,7 +27,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!build", "!packages/**/build", "!site/build", "!node_modules", "!tmp"]
+    "includes": ["**", "!build", "!dist", "!packages/**/build", "!packages/**/dist", "!site", "!node_modules", "!tmp"]
   },
   "formatter": {
     "enabled": true,

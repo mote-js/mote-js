@@ -1,25 +1,15 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
+import { createRecommendedVitestConfig } from './src/vitest/index.js';
 
 /**
- * Тесты идут по исходникам, а не по `build`: сборка не должна быть предварительным условием
- * проверки. Пакетский `test` запускает их из своей папки, как в остальных пакетах монорепо.
- * Соседние пакеты alias-ятся на исходники: их exports указывают на `build/`, а стек
- * импортирует их как значения (нужен рантайм, не только типы).
+ * Тесты идут по исходникам, а не по `dist`: сборка не должна быть предварительным условием проверки.
+ * Корень, окружение и глоб задаёт пресет — он же, что получают хосты (пакет подключает его относительным
+ * путём, чтобы не разворачивать зависимость от самого себя). Отсюда только alias соседних пакетов на их
+ * исходники: их exports указывают на `dist/`, а стек импортирует их как значения (нужен рантайм).
  */
-export default defineConfig({
-  resolve: {
-    alias: {
-      '@mote-js/eslint-plugin': path.resolve(here, '../eslint-plugin/src/index.ts'),
-      '@mote-js/sort-core': path.resolve(here, '../sort-core/src/index.ts'),
-    },
+export default createRecommendedVitestConfig({
+  aliases: {
+    '@mote-js/eslint-plugin': '../eslint-plugin/src/index.ts',
+    '@mote-js/sort-core': '../sort-core/src/index.ts',
   },
-  test: {
-    environment: 'node',
-    include: ['tests/**/*.test.ts'],
-    testTimeout: 30_000,
-  },
+  from: import.meta.url,
 });

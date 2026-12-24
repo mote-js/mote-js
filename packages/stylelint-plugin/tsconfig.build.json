@@ -6,13 +6,13 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "noEmit": false,
-    "outDir": "build",
+    "outDir": "dist",
     "rootDir": "src",
     "skipLibCheck": true,
     "strict": true,
     "target": "ES2024",
     "types": ["node"]
   },
-  "exclude": ["src/**/__tests__/**"],
+  "exclude": ["src/**/tests/**"],
   "include": ["src/**/*.ts", "src/**/*.js"]
 }

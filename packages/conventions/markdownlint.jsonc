@@ -14,17 +14,13 @@
     "MD024": { "siblings_only": true },
     "MD029": { "style": "ordered" }
   },
+  // `.gitignore` is the ignore source of truth for every linter the conventions stack wires, and
+  // markdownlint-cli2 reads it natively: what Git does not track, this tool does not read either, so a
+  // host lists no generated folder (`dist/`, `site/`, `tmp/`) of its own.
+  "gitignore": true,
+  // Only tracked paths belong on this list; gitignored ones arrive through the switch above.
   // `agents/RULES.md` is a fragment that `setup-agents` pastes under a generated `# AGENTS` heading, so
   // the file itself opens on an H2 and MD041 has nothing to answer for there.
-  "ignores": [
-    "build/**",
-    "packages/**/build/**",
-    "dist/**",
-    "**/node_modules/**",
-    "site/**",
-    "tmp/**",
-    "agents/**",
-    "packages/**/agents/**"
-  ],
+  "ignores": ["agents/**", "packages/**/agents/**"],
   "noBanner": true
 }

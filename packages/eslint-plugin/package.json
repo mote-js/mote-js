@@ -6,20 +6,17 @@
     "htmlparser2": "12.0.0"
   },
   "description": "Hygiene ESLint rules with flat-config factory.",
-  "devDependencies": {
-    "@mote-js/tooling": "*"
-  },
   "exports": {
     ".": {
-      "default": "./build/index.js",
-      "types": "./build/index.d.ts"
+      "default": "./dist/index.js",
+      "types": "./dist/index.d.ts"
     }
   },
   "files": [
     "CHANGELOG.md",
     "LICENSE",
     "README.md",
-    "build"
+    "dist"
   ],
   "homepage": "https://github.com/mote-js/mote-js#readme",
   "license": "MIT",
@@ -46,5 +43,5 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "type": "module",
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

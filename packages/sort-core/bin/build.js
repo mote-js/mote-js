@@ -2,7 +2,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildPackage } from '@mote-js/tooling/bin/rolldown/build-package.mjs';
+import { buildPackage } from '@mote-js/conventions/rolldown';
 
 const EXTERNAL = ['@typescript-eslint/utils', 'eslint', 'typescript'];
 
@@ -12,7 +12,7 @@ try {
   await buildPackage({
     entry: path.join(packageRoot, 'src', 'index.ts'),
     external: EXTERNAL,
-    outFile: path.join(packageRoot, 'build', 'index.js'),
+    outFile: path.join(packageRoot, 'dist', 'index.js'),
     packageRoot,
     tscProject: 'tsconfig.build.json',
   });

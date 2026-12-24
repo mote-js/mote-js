@@ -16,8 +16,12 @@ the namespace in a rule id says which package owns the behaviour behind it.
 ## Rules
 
 - `mote/boolean-flag-naming` — boolean state is named `is*` / `has*`, never `show*` / `hide*`.
-- `mote/forbidden-filename-patterns` — filename globs to forbid, with an allow list on top.
+- `mote/forbidden-filename-patterns` — filename globs to forbid, with an allow list on top; with
+  `requiresModulePair` a `dir/tests/<name>.test.ts` also has to carry the name of a module that really sits
+  in `dir` (or of the directory itself), so a rename does not leave an orphaned suite behind.
 - `mote/no-class-suffix-identifier` — an identifier must not end in a type suffix it does not carry.
+- `mote/no-default-export` — a module lists its exports in an `export { }` block; `ignore` keeps the object a
+  mote-js component module (`export default { props, … }`) legal without muting the rest of the file.
 - `mote/void-requires-catch` — a `void`-ed promise handles its rejections.
 
 ## Usage

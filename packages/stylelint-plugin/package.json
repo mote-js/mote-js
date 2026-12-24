@@ -4,19 +4,18 @@
   },
   "description": "BEM and filename conventions for Stylelint.",
   "devDependencies": {
-    "@mote-js/tooling": "*",
     "postcss": "8.5.35",
     "stylelint": "18.2.0"
   },
   "exports": {
-    ".": "./build/index.js",
-    "./create-config": "./build/create-mote-css-stylelint-config.js"
+    ".": "./dist/index.js",
+    "./create-config": "./dist/create-mote-css-stylelint-config.js"
   },
   "files": [
     "CHANGELOG.md",
     "LICENSE",
     "README.md",
-    "build"
+    "dist"
   ],
   "homepage": "https://github.com/mote-js/mote-js#readme",
   "license": "MIT",
@@ -39,5 +38,5 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "type": "module",
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

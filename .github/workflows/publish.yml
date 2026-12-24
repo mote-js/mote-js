@@ -54,9 +54,22 @@ jobs:
             process.exit(bad ? 1 : 0);
           "
 
+      # Каждый манифест пересобирает себя в `prepack` (`npm run build`), но сборка пакета импортирует
+      # пайплайн из `@mote-js/conventions/rolldown` через workspace-ссылку: на свежем checkout её `dist/`
+      # пуст, поэтому пайплайн собирается один раз до первого pack.
+      - name: Bootstrap the shared build pipeline
+        run: pnpm --filter @mote-js/conventions run build
+
+      # Тот же гейт, что в CI, и уже собранного CLI: `setup-node` читает `.nvmrc` до install, так что
+      # расхождение с пином пакета значило бы публикацию на мажоре, который репозиторий не поддерживает.
+      - name: Assert the committed .nvmrc matches the shipped pin
+        run: |
+          node ./packages/conventions/dist/cli.js setup-nvmrc
+          git diff --exit-code -- .nvmrc
+
       # Порядок — по графу зависимостей: sort-core и core ни от кого не зависят, eslint-plugin тянет
-      # sort-core, conventions тянет eslint-plugin и stylelint-plugin. prepack каждого манифеста
-      # (`npm run build`) пересобирает пакет перед pack — отдельный build-шаг не нужен.
+      # sort-core, conventions тянет eslint-plugin и stylelint-plugin. Полной сборки нет: prepack каждого
+      # манифеста (`npm run build`) пересобирает сам пакет перед pack.
       - name: Publish packages whose version is ahead of npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

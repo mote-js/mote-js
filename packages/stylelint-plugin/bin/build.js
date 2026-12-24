@@ -2,7 +2,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runTsc } from '@mote-js/tooling/bin/rolldown/build-package.mjs';
+import { runTsc } from '@mote-js/conventions/rolldown';
 
 const packageRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 

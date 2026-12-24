@@ -1,6 +1,9 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import js from '@eslint/js';
 import markdown from '@eslint/markdown';
 import { type CreateMoteEslintStackOptions, createMoteEslintStack } from '@mote-js/eslint-plugin';
+import { includeIgnoreFile } from 'eslint/config';
 import codeSort from 'eslint-plugin-code-sort';
 import jsdoc from 'eslint-plugin-jsdoc';
 import perfectionist from 'eslint-plugin-perfectionist';
@@ -9,7 +12,7 @@ import unusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 
-import { mergeOrderingRules } from './engine-rules.js';
+import { DECLARATION_SPACING_RULE, MODULE_ORDER_RULE, mergeOrderingRules } from './engine-rules.js';
 
 import type { MessagesLocale } from '@mote-js/sort-core';
 import type { Linter } from 'eslint';
@@ -17,6 +20,17 @@ import type { MoteLintValues } from './mote-lint-values.js';
 
 type RecommendedEslintStackOptions = {
   capabilities?: CreateMoteEslintStackOptions['capabilities'];
+  /**
+   * Reads an ignore file into the stack, on by default: `true` takes `<cwd>/.gitignore`, a string names
+   * another file, `false` opts out. See {@link resolveGitignoreConfigs}.
+   */
+  gitignore?: boolean | string;
+  /**
+   * Whether the config is evaluated for a gate rather than an editor. Omit it: the default reads `CI` and
+   * the npm/pnpm lifecycle name, so `prebuild`/`lint` scripts already count as a gate locally, and only a
+   * host with a different environment (a runner that exports neither) passes an explicit value.
+   * @default auto-detected
+   */
   isCI?: boolean;
   messagesLocale?: MessagesLocale;
   rules?: Record<string, Linter.RuleEntry>;
@@ -25,6 +39,29 @@ type RecommendedEslintStackOptions = {
   /** Values handed to the ordering rules: canon, ranking allowances, throw-guard switch. */
   values?: Partial<MoteLintValues>;
 };
+
+/**
+ * `.gitignore` is the ignore source of truth, so a host does not restate `dist/`, `site/`, `tmp/` or
+ * `node_modules/` in its own lint config: whatever Git does not track, the linter does not read. Patterns
+ * resolve against the ignore file rather than the config (`gitignoreResolution`), which is what makes a
+ * workspace root usable from a nested package.
+ */
+function gitignoreConfig(gitignorePath: string): Linter.Config {
+  const { basePath, ignores, name } = includeIgnoreFile(gitignorePath, { gitignoreResolution: true });
+  return { basePath, ignores, name };
+}
+
+/**
+ * A missing ignore file yields no block instead of throwing at config load, because a package nested in a
+ * workspace owns no ignore file of its own.
+ */
+function resolveGitignoreConfigs(gitignore: boolean | string | undefined): Linter.Config[] {
+  if (gitignore === false) {
+    return [];
+  }
+  const gitignorePath = typeof gitignore === 'string' ? resolve(gitignore) : resolve(process.cwd(), '.gitignore');
+  return existsSync(gitignorePath) ? [gitignoreConfig(gitignorePath)] : [];
+}
 
 export function createRecommendedEslintStack(options: RecommendedEslintStackOptions = {}): Linter.Config[] {
   const isCI =
@@ -45,10 +82,25 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
 
   // The sorter rules take their options from the composer's values; the hygiene
   // layer below receives the same rule map and merges its own rules into it.
-  const orderingRules: Record<string, Linter.RuleEntry> = { ...stackRules };
+  // Both ordering rules are on by default: the canon they enforce is the contract of the stack rather
+  // than a per-host opt-in, so a host writes them only to change the severity or to switch one off.
+  const orderingRules: Record<string, Linter.RuleEntry> = {
+    [DECLARATION_SPACING_RULE]: 'error',
+    [MODULE_ORDER_RULE]: 'error',
+    ...stackRules,
+  };
   mergeOrderingRules(orderingRules, options.values, messagesLocale);
 
   return [
+    ...resolveGitignoreConfigs(options.gitignore),
+
+    {
+      // Minified assets are the one machine output Git keeps tracking — a vendored library arrives as
+      // `vendor/foo.min.js` — so the ignore-file layer above cannot skip them. Parsing one reports hundreds
+      // of findings about code nobody wrote, which is why every host asked for this pattern by hand.
+      ignores: ['**/*.min.*'],
+    },
+
     js.configs.recommended,
     ...ts.configs.strictTypeChecked,
     ...markdown.configs.processor,
@@ -185,12 +237,13 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
         },
       },
       rules: {
+        // The default-export ban carries its own rule id rather than a selector here: a selector list is a
+        // single rule entry, and flat config lets the last matching block win it whole, so a host that needs
+        // one legal shape — a mote component module is `export default { props, ... }` — would have to switch
+        // off the two restrictions below with it. As a rule, that host narrows `ignore` and keeps the rest.
+        'mote/no-default-export': 'error',
         'no-restricted-syntax': [
           'error',
-          {
-            message: 'No default exports in pure TS/JS modules. Use named exports with export { } at the end.',
-            selector: 'ExportDefaultDeclaration',
-          },
           {
             message: 'No inline export const in pure TS/JS modules. Export via the export { } block at the end.',
             selector: 'ExportNamedDeclaration > VariableDeclaration',
@@ -266,11 +319,14 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
 
     {
       // Documentation samples show the shape a consumer writes: a flat config is
-      // `export default`, so the module-export canon of source files does not apply to a fence.
+      // `export default`, so the module-export canon of source files does not apply to a fence. The fence
+      // names both halves of that canon, because the default-export ban travels as its own rule id and
+      // would survive the selector block being switched off.
       ...ts.configs.disableTypeChecked,
       files: ['**/*.md/*.js', '**/*.md/*.ts'],
       rules: {
         ...ts.configs.disableTypeChecked.rules,
+        'mote/no-default-export': 'off',
         'no-restricted-syntax': 'off',
       },
     },
@@ -288,7 +344,8 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
     },
 
     {
-      files: ['**/*.test.ts', '**/tests/**', '**/__tests__/**'],
+      // Один каталог тестов по конвенции — `tests/` рядом с модулем; `__tests__` в стек не входит.
+      files: ['**/*.test.ts', '**/tests/**'],
       languageOptions: { globals: globals.vitest },
       // A test states one behaviour and is read top to bottom: its fixtures are local, its helpers are
       // private, and nothing outside the file consumes their names or their signatures. The rules below
@@ -306,10 +363,6 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
         // arrow keeps it next to the fixture it belongs to.
         'no-restricted-syntax': [
           'error',
-          {
-            message: 'No default exports in pure TS/JS modules. Use named exports with export { } at the end.',
-            selector: 'ExportDefaultDeclaration',
-          },
           {
             message: 'No inline export const in pure TS/JS modules. Export via the export { } block at the end.',
             selector: 'ExportNamedDeclaration > VariableDeclaration',

@@ -1,39 +1,43 @@
 {
   "bin": {
-    "conventions": "./build/cli.js"
+    "conventions": "./dist/cli.js"
   },
   "bugs": {
     "url": "https://github.com/mote-js/mote-js/issues"
   },
   "dependencies": {
-    "@mote-js/eslint-plugin": "0.4.0",
-    "@mote-js/sort-core": "0.2.0",
-    "@mote-js/stylelint-plugin": "0.2.0",
+    "@mote-js/eslint-plugin": "0.5.0",
+    "@mote-js/sort-core": "0.2.1",
+    "@mote-js/stylelint-plugin": "0.2.1",
     "eslint-plugin-code-sort": "0.4.4",
     "markdownlint-cli2": "0.24.2"
   },
   "description": "Shared lint configs, CLI, and agent rules for conventions toolchain.",
-  "devDependencies": {
-    "@mote-js/tooling": "*"
-  },
   "exports": {
     "./agents/RULES.md": "./agents/RULES.md",
     "./biome": "./config/biome.base.json",
-    "./eslint": "./build/eslint/index.js",
+    "./eslint": "./dist/eslint/index.js",
     "./markdownlint": "./markdownlint.jsonc",
-    "./nanostaged": "./build/nanostaged/index.js",
+    "./nanostaged": "./dist/nanostaged/index.js",
+    "./nvmrc": "./config/nvmrc",
     "./package.json": "./package.json",
-    "./postcss": "./build/postcss/index.js",
-    "./stylelint": "./build/stylelint/index.js"
+    "./postcss": "./dist/postcss/index.js",
+    "./rolldown": "./dist/rolldown/index.js",
+    "./stylelint": "./dist/stylelint/index.js",
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./vitest": "./dist/vitest/index.js",
+    "./vscode/extensions": "./config/vscode.extensions.json",
+    "./vscode/settings": "./config/vscode.settings.json"
   },
   "files": [
     "agents",
-    "build",
+    "dist",
     "CHANGELOG.md",
     "config",
     "LICENSE",
     "markdownlint.jsonc",
-    "README.md"
+    "README.md",
+    "tsconfig.base.json"
   ],
   "homepage": "https://github.com/mote-js/mote-js#readme",
   "license": "MIT",
@@ -49,8 +53,18 @@
     "eslint-plugin-unicorn": "^79.0.0 || ^80.0.0 || ^81.0.0",
     "eslint-plugin-unused-imports": "^4.0.0",
     "globals": "^17.0.0",
+    "rolldown": ">=1.6.0 <2",
     "stylelint": "^18.0.0",
+    "typescript": ">=5.9.0 <7",
     "typescript-eslint": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "rolldown": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public"
@@ -67,5 +81,5 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "type": "module",
-  "version": "0.4.1"
+  "version": "0.5.0"
 }

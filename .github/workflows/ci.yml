@@ -27,29 +27,37 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # На чистом checkout `build/` и `dist/` в тулкит-пакетах отсутствует, а корневые `conventions`-скрипты уже
-      # идут через `node ./packages/conventions/build/cli.js` (без `node_modules/.bin`), но сам файл CLI обязан
-      # существовать. Плюс ESLint/Stylelint-конфиги корня импортируют собранный `build/index.js` из
+      # На чистом checkout `dist/` в тулкит-пакетах отсутствует, а корневые `conventions`-скрипты уже
+      # идут через `node ./packages/conventions/dist/cli.js` (без `node_modules/.bin`), но сам файл CLI обязан
+      # существовать. Плюс ESLint/Stylelint-конфиги корня импортируют собранный `dist/index.js` из
       # `@mote-js/{sort-core,eslint-plugin,stylelint-plugin}`, а cookbook и фикстуры core-тестов резолвят типы
       # `@mote-js/core` через `dist/index.d.ts` — без него TypeScript отдаёт `error`, и strict-type-checked
       # засыпает репозиторий `no-unsafe-*`. Собираем пять пакетов до линта; cookbook нужен только финальному
-      # `pnpm run build`, чтобы падение гейта не тратило время vite. Порядок `--filter` не важен: `tsc -b` идёт по
-      # composite-references, а rolldown-бандлинг независим.
+      # `pnpm run build`, чтобы падение гейта не тратило время vite. `@mote-js/conventions` идёт первым:
+      # остальные берут из него пайплайн `./rolldown`, а между прочими порядок не важен — `tsc -b` внутри
+      # пакета сам разворачивает composite-references, а rolldown-бандлинг независим.
       - name: Bootstrap toolchain
         run: |
+          pnpm --filter @mote-js/conventions run build
           pnpm --filter @mote-js/sort-core run build
           pnpm --filter @mote-js/core run build
           pnpm --filter @mote-js/eslint-plugin run build
           pnpm --filter @mote-js/stylelint-plugin run build
-          pnpm --filter @mote-js/conventions run build
 
-      # conventions lint: ESLint → Stylelint → Markdown → Biome, и typecheck внутри последним шагом.
+      # Корневой `.nvmrc` — проекция `packages/conventions/config/nvmrc`. На чистом checkout `prepare` её
+      # пропускает (CLI ещё не собран), поэтому команда зовётся явно, уже после bootstrap: diff по `.nvmrc`
+      # — это устаревший пин в checkout, по которому `setup-node` выше поставил Node.
+      - name: Assert the committed .nvmrc matches the shipped pin
+        run: |
+          node ./packages/conventions/dist/cli.js setup-nvmrc
+          git diff --exit-code -- .nvmrc
+
+      # conventions lint: ESLint → Stylelint → Markdown → Biome → typecheck. Порядок выработан в site-platform:
+      # форматтер идёт за мутирующими линтерами, чтобы их правки оказались отформатированными, а `tsc` —
+      # последним и только при чистом линте (fail-fast), поэтому падение типа видно в этом же шаге, а не
+      # в отдельном.
       - name: Lint
         run: pnpm run lint
-
-      # lint уже зовёт typecheck; отдельный шаг нужен, чтобы падение было названо в логе, а не в недрах линтера.
-      - name: Typecheck
-        run: pnpm run typecheck
 
       - name: Test
         run: pnpm test

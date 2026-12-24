@@ -9,9 +9,6 @@
     "postcss-selector-parser": "7.2.1"
   },
   "description": "Lightweight web framework: signals, an isomorphic renderer, file-based routing, SSR/SSG on Vite.",
-  "devDependencies": {
-    "@mote-js/tooling": "*"
-  },
   "engines": {
     "node": ">=24"
   },

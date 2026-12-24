@@ -5,13 +5,12 @@
   },
   "description": "Framework-agnostic script/module ordering engine — ESLint rule primitives and spacing core.",
   "devDependencies": {
-    "@mote-js/tooling": "*",
     "@types/estree": "1.0.11"
   },
   "exports": {
     ".": {
-      "default": "./build/index.js",
-      "types": "./build/index.d.ts"
+      "default": "./dist/index.js",
+      "types": "./dist/index.d.ts"
     },
     "./package.json": "./package.json"
   },
@@ -19,8 +18,9 @@
     "CHANGELOG.md",
     "LICENSE",
     "README.md",
-    "build",
-    "src"
+    "dist",
+    "src",
+    "!src/**/tests/**"
   ],
   "homepage": "https://github.com/mote-js/mote-js#readme",
   "keywords": [
@@ -54,5 +54,5 @@
   },
   "sideEffects": false,
   "type": "module",
-  "version": "0.2.0"
+  "version": "0.2.1"
 }
