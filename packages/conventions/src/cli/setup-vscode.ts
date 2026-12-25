@@ -1,13 +1,23 @@
 #!/usr/bin/env node
 
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import jsoncParse from 'markdownlint-cli2/parsers/jsonc';
 
 import { findPackageRoot } from './helpers/package-root.js';
+import { resolvePkgBin } from './helpers/tool-bin.js';
 import { isRecord, mergeLayers, renderVscodeJson } from './helpers/vscode-layer.js';
 
 import type { JsonRecord, JsonValue } from './helpers/vscode-layer.js';
+
+/** What a layer did: `merged` — written or already current — or `failed`, left exactly as the host keeps it. */
+type LayerStatus = 'failed' | 'merged';
+
+/** Directory to converge, for a caller that writes into a repository other than the current one. */
+type SetupVscodeOptions = {
+  directory?: string;
+};
 
 /**
  * The pairs the package keeps in step: the shared layer ships in `config/`, the host stores the result in
@@ -19,8 +29,10 @@ const LAYERS = [
   { generated: '.vscode/settings.json', shared: 'vscode.settings.json' },
 ] as const;
 
+/** One entry of `LAYERS`: the shared file in `config/` and the host file in `.vscode/` it converges. */
+type Layer = (typeof LAYERS)[number];
+
 const TAB_INDENT = '\t';
-const cwd = process.cwd();
 
 const packageRoot = findPackageRoot(import.meta.url);
 
@@ -33,6 +45,54 @@ function detectIndent(source: string): number | string {
   const secondLine = source.split(/\r?\n/)[1] ?? '';
   const matched = /^[ \t]+/.exec(secondLine)?.[0];
   return matched === undefined || matched.length === 0 ? TAB_INDENT : matched;
+}
+
+/**
+ * Hands the layer files to the repository's own formatter. `JSON.stringify` puts every list item on a line of
+ * its own, while Biome folds a short list back into the line of its key, so a serialized file is the one thing
+ * `pnpm lint` refuses. The command runs from `prepare` — on a clean checkout, where no `--fix` pass follows it —
+ * and that is how a host's CI turns red on a file nobody edited. Files the merge left alone are formatted too:
+ * a repository can carry a list broken across lines from before this pass existed, and re-serializing it to the
+ * same text is not a reason to leave it unformatted.
+ * @param hostRoot Directory Biome runs in, so the repository's own `biome.json` decides the layout.
+ * @param relativeFiles Host-relative paths of the layer files.
+ */
+function formatLayerFiles(hostRoot: string, relativeFiles: string[]): void {
+  const present = relativeFiles.filter((relative) => fs.existsSync(path.join(hostRoot, relative)));
+
+  if (present.length === 0) {
+    return;
+  }
+
+  const biomeBin = resolvePkgBin('@biomejs/biome', 'biome');
+
+  if (!path.isAbsolute(biomeBin)) {
+    console.warn(`skip format of ${present.length} generated file(s): biome is not installed here.`);
+    return;
+  }
+
+  const sources = new Map<string, string>();
+
+  for (const relative of present) {
+    sources.set(relative, fs.readFileSync(path.join(hostRoot, relative), 'utf-8'));
+  }
+
+  const result = spawnSync(process.execPath, [biomeBin, 'format', '--write', ...present], {
+    cwd: hostRoot,
+    encoding: 'utf-8',
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+
+  if ((result.status ?? 1) !== 0) {
+    console.warn(`generated files are left unformatted: ${result.stderr.trim()}`);
+    return;
+  }
+
+  for (const relative of present) {
+    if (fs.readFileSync(path.join(hostRoot, relative), 'utf-8') !== sources.get(relative)) {
+      console.info(`formatted ${relative}`);
+    }
+  }
 }
 
 /**
@@ -102,36 +162,37 @@ function readLayer(filePath: string): JsonRecord | null {
  * Converges one host file onto the shared layer: shared values win, the host's lists grow them, and the rest of
  * the file survives. An unreadable host file is left alone rather than overwritten.
  * @param layer Pair of paths to converge.
+ * @param hostRoot Directory the command runs in.
+ * @returns `failed` when the command refused to touch the file.
  */
-function refreshLayer(layer: (typeof LAYERS)[number]): void {
+function refreshLayer(layer: Layer, hostRoot: string): LayerStatus {
   const sharedLayer = readLayer(path.join(packageRoot, 'config', layer.shared));
+  const target = path.join(hostRoot, layer.generated);
 
   if (sharedLayer === null) {
     console.error(`${layer.shared} is unreadable — the host file stays as it is.`);
-    process.exitCode = 1;
-    return;
+    return 'failed';
   }
 
-  const target = path.join(cwd, layer.generated);
   const source = fs.existsSync(target) ? fs.readFileSync(target, 'utf-8') : null;
   const localLayer = source === null ? {} : readLayer(target);
 
   if (source !== null && localLayer === null) {
     console.error(`${layer.generated} does not parse — fix it by hand, nothing was written.`);
-    process.exitCode = 1;
-    return;
+    return 'failed';
   }
 
-  const rendered = renderVscodeJson(mergeLayers(sharedLayer, localLayer ?? {}), resolveIndent(source, cwd));
+  const rendered = renderVscodeJson(mergeLayers(sharedLayer, localLayer ?? {}), resolveIndent(source, hostRoot));
 
   if (rendered === source) {
     console.info(`skip ${layer.generated} (already current)`);
-    return;
+    return 'merged';
   }
 
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, rendered);
   console.info(`wrote ${layer.generated}`);
+  return 'merged';
 }
 
 /**
@@ -144,6 +205,28 @@ function resolveIndent(source: null | string, hostRoot: string): number | string
   return source === null ? readEditorconfigIndent(hostRoot) : detectIndent(source);
 }
 
-for (const layer of LAYERS) {
-  refreshLayer(layer);
+/**
+ * Converges the host's `.vscode/` files onto the layers the package ships, then hands those files to the
+ * formatter of that repository, so a generated file never disagrees with the gate that reads it.
+ * @param directory Host repository to write into, the working directory by default.
+ * @returns `1` when a layer refused to merge, `0` otherwise.
+ */
+function setupVscode({ directory = process.cwd() }: SetupVscodeOptions = {}): number {
+  let exitCode = 0;
+  const targets: string[] = [];
+
+  for (const layer of LAYERS) {
+    // A file the command refused to merge is also a file it must not reformat: it does not parse.
+    if (refreshLayer(layer, directory) === 'merged') {
+      targets.push(layer.generated);
+    } else {
+      exitCode = 1;
+    }
+  }
+
+  formatLayerFiles(directory, targets);
+
+  return exitCode;
 }
+
+export { setupVscode };

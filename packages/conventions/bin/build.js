@@ -14,6 +14,8 @@ const CLI_EXTERNAL = [
   /^node:/,
   '@mote-js/eslint-plugin',
   '@mote-js/stylelint-plugin',
+  // Разбор источников для стадии paths: модуль тяжёлый, и в хосте он есть — там же, где живёт `tsc`.
+  'typescript',
 ];
 
 const packageRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));

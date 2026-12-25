@@ -2,14 +2,14 @@
 
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { createLogger } from './helpers/log.js';
 import { buildRunScriptCommand, detectPackageManager } from './helpers/package-manager.js';
-import { readPackageJson } from './helpers/read-package-json.js';
+import { resolvePkgBin } from './helpers/tool-bin.js';
 import { lintMarkdown } from './md-lint.js';
+import { lintModulePaths } from './paths-lint.js';
 
 const cwd = process.cwd();
 const error = createLogger('lint', 'error');
@@ -23,31 +23,6 @@ const { values } = parseArgs({
 const isFix = values.fix;
 
 let hasErrors = false;
-
-function resolvePkgBin(packageName: string, binName: string = packageName): string {
-  let dir;
-
-  try {
-    dir = dirname(fileURLToPath(import.meta.resolve(`${packageName}/package.json`)));
-  } catch {
-    // Package not resolvable via import.meta.resolve — fall back to bin name on PATH.
-  }
-
-  if (!dir) {
-    return binName;
-  }
-
-  const pkgJson = readPackageJson(resolve(dir, 'package.json'));
-  const binField = pkgJson.bin;
-  const binEntry = typeof binField === 'string' ? binField : binField?.[binName];
-
-  if (typeof binEntry !== 'string') {
-    return binName;
-  }
-
-  const binPath = resolve(dir, binEntry);
-  return fs.existsSync(binPath) ? binPath : binName;
-}
 
 function run(label: string, cmd: string): void {
   log(label);
@@ -94,6 +69,18 @@ async function main(): Promise<void> {
    */
   const biomeBin = resolvePkgBin('@biomejs/biome', 'biome');
   run('Biome…', `node "${biomeBin}" check .${isFix ? ' --write' : ''}`);
+
+  /**
+   * Paths — последняя читающая стадия перед типами: она видит дерево таким, каким оно попадёт в коммит
+   * после форматтера, и снимает тот класс переезда, который тип-проверка пропускает. Файл вне проекта
+   * `tsc` не получает ошибки разрешения: связь просто исчезает, а сюита краснеет уже без объяснения.
+   */
+  log('Paths…');
+  const pathsExit = await lintModulePaths({ directory: cwd });
+
+  if (pathsExit !== 0) {
+    hasErrors = true;
+  }
 
   if (hasErrors) {
     log('Typecheck skipped (lint errors)');

@@ -33,6 +33,14 @@ type RecommendedEslintStackOptions = {
    */
   isCI?: boolean;
   messagesLocale?: MessagesLocale;
+  /**
+   * Instances the stack registers under its own plugin names — for the repository that develops such a
+   * plugin itself and must lint against its working tree rather than against the registry copy. ESLint 10
+   * merges `plugins` by reference identity and refuses a second object under one name, so the built copy
+   * cannot arrive as an extra block; see {@link replaceRegisteredPlugins}. A name the stack does not bind
+   * answers as an error instead of being added.
+   */
+  plugins?: Record<string, StackPlugin>;
   rules?: Record<string, Linter.RuleEntry>;
   /** Options of the `@mote-js` hygiene layer of the stack. */
   stackOptions?: CreateMoteEslintStackOptions;
@@ -41,27 +49,10 @@ type RecommendedEslintStackOptions = {
 };
 
 /**
- * `.gitignore` is the ignore source of truth, so a host does not restate `dist/`, `site/`, `tmp/` or
- * `node_modules/` in its own lint config: whatever Git does not track, the linter does not read. Patterns
- * resolve against the ignore file rather than the config (`gitignoreResolution`), which is what makes a
- * workspace root usable from a nested package.
+ * Shape of one plugin object as ESLint wants it. Taken from the config type rather than named: ESLint 10
+ * exports `Plugin` on its own namespace only, and `Linter.Config['plugins']` is what the stack fills in.
  */
-function gitignoreConfig(gitignorePath: string): Linter.Config {
-  const { basePath, ignores, name } = includeIgnoreFile(gitignorePath, { gitignoreResolution: true });
-  return { basePath, ignores, name };
-}
-
-/**
- * A missing ignore file yields no block instead of throwing at config load, because a package nested in a
- * workspace owns no ignore file of its own.
- */
-function resolveGitignoreConfigs(gitignore: boolean | string | undefined): Linter.Config[] {
-  if (gitignore === false) {
-    return [];
-  }
-  const gitignorePath = typeof gitignore === 'string' ? resolve(gitignore) : resolve(process.cwd(), '.gitignore');
-  return existsSync(gitignorePath) ? [gitignoreConfig(gitignorePath)] : [];
-}
+type StackPlugin = NonNullable<Linter.Config['plugins']>[string];
 
 export function createRecommendedEslintStack(options: RecommendedEslintStackOptions = {}): Linter.Config[] {
   const isCI =
@@ -91,7 +82,7 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
   };
   mergeOrderingRules(orderingRules, options.values, messagesLocale);
 
-  return [
+  const configs: Linter.Config[] = [
     ...resolveGitignoreConfigs(options.gitignore),
 
     {
@@ -380,4 +371,68 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
       ...ts.configs.disableTypeChecked,
     },
   ];
+
+  return replaceRegisteredPlugins(configs, options.plugins ?? {});
+}
+
+/**
+ * `.gitignore` is the ignore source of truth, so a host does not restate `dist/`, `site/`, `tmp/` or
+ * `node_modules/` in its own lint config: whatever Git does not track, the linter does not read. Patterns
+ * resolve against the ignore file rather than the config (`gitignoreResolution`), which is what makes a
+ * workspace root usable from a nested package.
+ */
+function gitignoreConfig(gitignorePath: string): Linter.Config {
+  const { basePath, ignores, name } = includeIgnoreFile(gitignorePath, { gitignoreResolution: true });
+  return { basePath, ignores, name };
+}
+
+/**
+ * Swaps the instances the stack registers, block by block, so a host never ends up with two objects under
+ * one plugin name: ESLint 10 throws `Cannot redefine plugin` on the merge rather than letting the later
+ * block win, and one such block takes the whole configuration down — not a file, not a rule.
+ *
+ * Only names already bound are replaced. An unknown name is an error rather than a silent no-op: a typo in
+ * an override would leave the gate linting against the registry copy, which is the one outcome the option
+ * exists to avoid, and it would look like a green run.
+ */
+function replaceRegisteredPlugins(configs: Linter.Config[], overrides: Record<string, StackPlugin>): Linter.Config[] {
+  const names = Object.keys(overrides);
+
+  if (names.length === 0) {
+    return configs;
+  }
+
+  const registered = new Set(configs.flatMap((config) => Object.keys(config.plugins ?? {})));
+  const unbound = names.filter((name) => !registered.has(name));
+
+  if (unbound.length > 0) {
+    const bound = [...registered].sort().join(', ');
+    throw new TypeError(`plugins: ${unbound.join(', ')} — the stack registers none of these. Bound names: ${bound}.`);
+  }
+
+  return configs.map((config) => {
+    const plugins = { ...config.plugins };
+    let hasSwap = false;
+
+    for (const [name, instance] of Object.entries(overrides)) {
+      if (name in plugins) {
+        plugins[name] = instance;
+        hasSwap = true;
+      }
+    }
+
+    return hasSwap ? { ...config, plugins } : config;
+  });
+}
+
+/**
+ * A missing ignore file yields no block instead of throwing at config load, because a package nested in a
+ * workspace owns no ignore file of its own.
+ */
+function resolveGitignoreConfigs(gitignore: boolean | string | undefined): Linter.Config[] {
+  if (gitignore === false) {
+    return [];
+  }
+  const gitignorePath = typeof gitignore === 'string' ? resolve(gitignore) : resolve(process.cwd(), '.gitignore');
+  return existsSync(gitignorePath) ? [gitignoreConfig(gitignorePath)] : [];
 }

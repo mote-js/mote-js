@@ -13,6 +13,11 @@ function findGitignoreBlock(configs: ReturnType<typeof createRecommendedEslintSt
   return configs.find((entry) => entry.basePath !== undefined);
 }
 
+/** Блоки, где стек зарегистрировал имя: их может быть несколько, и подмена обязана дойти до каждого. */
+function findPluginBlocks(configs: ReturnType<typeof createRecommendedEslintStack>, pluginName: string) {
+  return configs.filter((entry) => entry.plugins?.[pluginName] !== undefined);
+}
+
 function findRulesBlock(configs: ReturnType<typeof createRecommendedEslintStack>, ruleId: string) {
   // В flat config побеждает последний блок: правило встречается и в hygiene-слое (сырая severity),
   // и в слое порядка (полные опции) — смотрим на последний.
@@ -215,5 +220,36 @@ describe('createRecommendedEslintStack — чтение игнор-файла', 
 
     expect(findMinBlock(createRecommendedEslintStack())).toEqual({ ignores: ['**/*.min.*'] });
     expect(findMinBlock(createRecommendedEslintStack({ gitignore: false }))).toEqual({ ignores: ['**/*.min.*'] });
+  });
+});
+
+describe('createRecommendedEslintStack — plugin instances handed by the host', () => {
+  // Репозиторий, который разрабатывает плагин, обязан линтить себя своим деревом, но вторым блоком
+  // экземпляра не добавить: ESLint 10 сверяет `plugins` по идентичности ссылки и падает на всей
+  // конфигурации, а не на одном файле.
+  it('подменяет экземпляр во всех блоках, где имя зарегистрировано', () => {
+    const standIn = { rules: {} };
+    const configs = createRecommendedEslintStack({ plugins: { 'code-sort': standIn } });
+    const blocks = findPluginBlocks(configs, 'code-sort');
+    expect(blocks.length).toBeGreaterThan(0);
+
+    for (const block of blocks) {
+      expect(block.plugins?.['code-sort']).toBe(standIn);
+    }
+  });
+
+  it('не трогает экземпляры прочих плагинов', () => {
+    const standIn = { rules: {} };
+    const readUnicorn = (configs: ReturnType<typeof createRecommendedEslintStack>) =>
+      findPluginBlocks(configs, 'unicorn').at(-1)?.plugins?.unicorn;
+
+    expect(readUnicorn(createRecommendedEslintStack({ plugins: { 'code-sort': standIn } }))).toBe(
+      readUnicorn(createRecommendedEslintStack()),
+    );
+  });
+
+  it('бросает на имени, которого стек не регистрирует', () => {
+    // Молчаливый пропуск оставил бы гейт линять реестровую копию — ровно тот исход, ради которого опция.
+    expect(() => createRecommendedEslintStack({ plugins: { 'no-such-plugin': { rules: {} } } })).toThrow(TypeError);
   });
 });

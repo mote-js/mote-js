@@ -70,8 +70,8 @@ describe('renderVscodeJson', () => {
   it('keeps array order, which carries meaning for validation and recommendations', () => {
     const rendered = renderVscodeJson({ 'eslint.validate': ['typescript', 'javascript'] }, '\t');
 
-    // The layout is `JSON.stringify`'s own — every list comes out one item per line, as the repository's
-    // generated files carry it — so the invariant this case guards is the order of the items, not their line.
+    // The serializer keeps one item per line and `setup-vscode` folds a short list through the host's formatter,
+    // so the invariant this case guards is the order of the items, not their line.
     const parsed = JSON.parse(rendered) as { 'eslint.validate': string[] };
     expect(parsed['eslint.validate']).toEqual(['typescript', 'javascript']);
   });

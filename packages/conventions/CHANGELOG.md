@@ -3,6 +3,42 @@
 All notable changes to `@mote-js/conventions` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.5.1] - 2026-12-25
+
+### Added
+
+- `createRecommendedEslintStack({ plugins })` hands a host's own plugin object to the stack in place of the
+  registry copy — the shape a repository needs to lint itself with the plugin it develops. ESLint 10 merges
+  `plugins` by reference identity and rejects a second object under one name (`Cannot redefine plugin`), so a
+  built copy cannot arrive as an extra block: the error takes the whole configuration down rather than one
+  file, and the gate reports nothing at all. An override for a name the stack does not register throws, since
+  a silently ignored one would leave the gate linting the published copy and still answer green.
+- `conventions lint` closes with a `Paths…` stage, and `conventions path-lint [dir]` runs that stage on its own:
+  every relative module specifier of a repository file has to resolve on disk. The pass reads the parse tree
+  (`import`, `export … from`, `import()`, `require`, `vi.mock`), so a path inside a comment or inside a code
+  sample held in a string stays a string — the classes that made a text scan need an exemption list — and it
+  takes its file list from Git, so generated output is absent by the same rule that keeps it out of
+  `git status`. It is a CLI stage rather than an ESLint rule on purpose: the ESLint cache invalidates an entry
+  on the linted file and the config hash, never on the existence of what that file imports, so moving only the
+  target leaves the unchanged importer cached green — precisely the failure a suite-and-fixture move produces.
+  The parser comes from the host's `typescript`, where `tsc` already lives, and a host without it skips the pass.
+
+### Fixed
+
+- `conventions md-lint` answers once, and `conventions lint` no longer runs a stray Markdown pass ahead of
+  ESLint. Every CLI module lands in the same `dist/cli.js`, where `import.meta.main` answers for the whole
+  bundle rather than for the module that carries it, so the self-run of `md-lint.ts` fired on each command
+  that reached the helper — and reached it ahead of the tool that rewrites the fences markdownlint checks.
+- `conventions setup-vscode` ends by running the host's own Biome over the editor files it owns. The layers are
+  serialized by `JSON.stringify`, which puts every list item on a line of its own, while Biome folds a short list
+  back into the line of its key — so the file the command rewrote was the one thing `pnpm lint` refused. A host
+  feels it only on a runner: `prepare` runs the command on a clean checkout, where no `--fix` pass follows it to
+  fold the list back, while the locally formatted copy of the same repository answers green. The pass also covers
+  a file the merge found current, since a repository can carry a list broken across lines from before it existed,
+  and it is skipped with a report where Biome is not installed or its configuration does not resolve. The command
+  takes a directory (`conventions setup-vscode [dir]`), the way `path-lint` does, so a caller converges another
+  repository — or a scratch host under test.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

@@ -49,8 +49,10 @@ function mergeLayers(shared: JsonRecord, local: JsonRecord): JsonRecord {
 }
 
 /**
- * Spells a settings file the way the repository's own formatters expect it, so a generated file never becomes
- * the one thing `pnpm lint` complains about.
+ * Serializes a settings file: keys in the order Biome's assist asks for, one value per line. The layout stops
+ * short of what a repository's formatter wants, because Biome folds a short list back into the line of its key
+ * — so a caller writing into a host hands the file to that host's formatter afterwards, which is what
+ * `setup-vscode` does. The serializer never claims the last word on layout.
  * @param value Merged settings to write.
  * @param indent Indentation the host file already uses.
  */

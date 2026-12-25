@@ -99,8 +99,11 @@ export default [createToolingStylelintConfig()];
 `conventions setup-vscode` converges the editor files instead of replacing them: the shared values and nested
 blocks are written over the host's file, string lists such as `eslint.validate` and `recommendations` are
 unioned so a host adds to them without restating them, and every key the shared layer does not name survives.
-The result keeps the indentation the repository already uses, so a generated file never becomes the thing
-`biome check` reports.
+The result keeps the indentation the repository already uses, and the files then pass through that repository's
+own Biome: the serializer puts every list item on a line of its own while the formatter folds a short list back
+into the line of its key, so the command ends with the tool that decides the layout — a rewrite running from
+`prepare` lands on a clean checkout, where no `--fix` pass follows it. A directory may be named
+(`conventions setup-vscode [dir]`) to converge a repository other than the current one.
 
 `.nvmrc` is the Node source CI itself reads (`setup-node` takes it from the file before anything is installed),
 so it stays a tracked file and `conventions setup-nvmrc` writes it from `./nvmrc` rather than linking it. The
@@ -150,6 +153,13 @@ export default {
 `values` only forwards what a rule declares as its own option; nothing reaches a rule through
 `settings`.
 
+A repository that develops one of the stack's plugins hands its built copy through `plugins`:
+`createRecommendedEslintStack({ plugins: { 'code-sort': plugin } })`. ESLint 10 merges `plugins` by reference
+identity and refuses a second object under one name, so a self-check cannot add its own plugin as another
+config block — the error lands on the whole configuration rather than on one file. The option replaces the
+instance the stack registers, and a name the stack does not register throws instead of being ignored: a typo
+would leave the gate linting the published copy and still answer green.
+
 The stack owns the ignore layer: it reads `<cwd>/.gitignore`, so a host does not list `dist/`, `site/`,
 `node_modules/` or `tmp/` of its own — what Git does not track, ESLint does not lint. Pass
 `gitignore: '<path>'` for another ignore file, or `gitignore: false` to keep the file out of the config.
@@ -169,19 +179,31 @@ The package installs a `conventions` binary:
 | Command | Runs |
 | --- | --- |
 | `conventions build-pages [--description <text>] [--out <dir>] [--theme <name>] [--title <text>]` | GitHub Pages source into `site/`, front matter from the manifest's `site` block |
-| `conventions lint [--fix]` | ESLint, Stylelint, Markdownlint, Biome and the typecheck over the repository |
+| `conventions lint [--fix]` | ESLint, Stylelint, Markdownlint, Biome, the module-path pass and the typecheck over the repository |
 | `conventions md-lint` | Markdownlint alone |
+| `conventions path-lint [dir]` | relative module specifiers only: each one has to resolve on disk |
 | `conventions publish [--dry-run]` | previews the publish gate: what the next push ships, local dependency specs refused |
 | `conventions renew [--actions]` | dependency versions and tool pins; `--actions` adds `uses:` pins in `.github/workflows` |
 | `conventions setup-agents` | merges `agents/RULES.md` into the host repo's `AGENTS.md` |
 | `conventions setup-hooks` | scaffolds the husky pre-commit hook and the `nano-staged` config |
 | `conventions setup-nvmrc` | writes the shared Node pin into the host's `.nvmrc` and reports an `engines.node` that asks for another major |
-| `conventions setup-vscode` | converges `.vscode/settings.json` and `.vscode/extensions.json` onto the shared editor layer, keeping the host's own keys |
+| `conventions setup-vscode [dir]` | converges `.vscode/settings.json` and `.vscode/extensions.json` onto the shared editor layer, keeping the host's own keys, then formats the files through the host's Biome |
 
 `renew` raises every dependency to its newest release and keeps tool pins in step with the manifest.
 `--actions` adds the GitHub step: it asks the API for the latest release of each `uses:` repository,
 one request per line and unauthenticated, so a host opts into the cost rather than pays it on every
 run. A repository without `.github/workflows` skips the step either way.
+
+`path-lint` answers the question a moved suite leaves open: the specifier still reads like the old tree.
+It reads the parse tree rather than the text, so a path inside a comment or inside a code sample held in a
+string stays a string — the classes that made a text scan need an exemption list. It walks the files Git
+directories, so generated output stays out by the same rule that keeps it out of `git status`; a target
+under `build/`, `dist/`, `node_modules/` or `tmp/` is never demanded, since a clean checkout has not built
+it yet, and a specifier carrying a query, a glob or a fragment (`./data.json?raw`) names no file to find.
+Resolution tries the written spelling, the extensionless one and each code extension, plus the directory
+with an index — the shape that lets a TypeScript source import `./plugin.js` while the file is `plugin.ts`.
+The stage runs inside `lint` after Biome, so it reads the tree as the commit will hold it, and it needs the
+host's `typescript`; a host without it hears `Skipped (typescript is not installed)` rather than a silence.
 
 `publish` never publishes — the publish gate lives in CI, with provenance and the token. The command
 answers the same questions the workflow asks, locally: every dependency and peer of a published

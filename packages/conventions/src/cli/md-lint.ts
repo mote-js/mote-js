@@ -39,6 +39,10 @@ function readShippedIgnores(): string[] {
 /**
  * Runs markdownlint-cli2 over the repository. The shipped config is the base; a host
  * `.markdownlint-cli2.jsonc` needs no wiring here, the tool discovers it and overrides rule by rule.
+ * This module never starts the pass itself: the CLI bundles it into `dist/cli.js`, where `import.meta.main`
+ * answers for the whole bundle rather than for the module, so a self-run here would fire on every
+ * subcommand that imports the helper — `lint` above all, and it would fire before ESLint had a chance to
+ * rewrite a fence. The `md-lint` subcommand calls this function from `entry.ts` instead.
  * @param options Repository to lint and extra CLI arguments.
  * @returns The process exit code markdownlint would have reported.
  */
@@ -58,13 +62,6 @@ function lintMarkdown({ directory, extraArgs = [] }: LintMarkdownOptions): Promi
     directory,
     logError: error,
     logMessage: log,
-  });
-}
-
-if (import.meta.main) {
-  process.exitCode = await lintMarkdown({
-    directory: process.cwd(),
-    extraArgs: process.argv.slice(2),
   });
 }
 
