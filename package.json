@@ -9,7 +9,7 @@
     "@mote-js/stylelint-plugin": "0.2.1",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
-    "eslint-plugin-code-sort": "0.5.1",
+    "eslint-plugin-code-sort": "0.5.2",
     "eslint-plugin-jsdoc": "65.10.1",
     "eslint-plugin-perfectionist": "5.14.0",
     "eslint-plugin-unicorn": "81.0.2",

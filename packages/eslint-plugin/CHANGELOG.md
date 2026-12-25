@@ -26,10 +26,13 @@ and the versions follow Semantic Versioning.
   attribute name is a legal flag name wherever it stands, so a key of an `m-bind` map or of a `setAttribute`
   dictionary passes by being what it is: the rule never recognises the directive and does not need to.
 - `BOOLEAN_SORT_ATTRIBUTE_PATTERN` keeps its shape (`is*` / `has*` / native attributes) — it answers another
-  question, which attribute names are boolean in a mote template. Its native side grew with the list above, so
-  a host template now sorts `inert`, `playsinline` and the rest among the boolean attributes, and
-  `mote/boolean-shorthand` reports a static `inert="true"` while a `{…}` binding stays untouched. Narrowing
-  that pattern moves attribute order silently, which is why it was left alone.
+  question, which attribute names are boolean in a mote template. Its native side grew with the list above, and
+  `mote/boolean-shorthand` shares that constant, so a static `inert="true"` is reported while a `{…}` binding
+  stays untouched. Attribute order travels further and arrives later: `code-sort/mote-js-template-order` imports
+  the constant from the plugin copy its own install resolves, and `eslint-plugin-code-sort` 0.5.1 pins
+  `@mote-js/eslint-plugin` 0.5.0. Until that package moves its pin and `@mote-js/conventions` moves the pin it
+  holds on that release, a host template still sorts `inert`, `playsinline` and the rest by the nineteen names it
+  had. Narrowing the pattern moves attribute order silently, which is why its shape was left alone.
 
 ## [0.5.0] - 2026-12-24
 

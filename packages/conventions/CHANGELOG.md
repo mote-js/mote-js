@@ -3,6 +3,22 @@
 All notable changes to `@mote-js/conventions` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.5.4] - 2026-12-25
+
+### Changed
+
+- `eslint-plugin-code-sort` moves to 0.5.2, the release that pins `@mote-js/eslint-plugin` 0.6.0. It closes a
+  split dictionary: `code-sort/mote-js-template-order` builds attribute order from the plugin's
+  `BOOLEAN_SORT_ATTRIBUTE_PATTERN`, and it reads that constant from the plugin copy its own install resolves —
+  the previous sorter release resolved 0.5.0, where the native side of the list stopped at nineteen names. A host
+  on 0.5.3 therefore accepted `inert` as a flag name, because the naming rule runs from the stack's 0.6.0, while
+  sorting `inert` among the non-boolean attributes of the same template. One copy answers both questions, so
+  adopting this release moves attribute order in any mote template carrying one of the seven names the mirror
+  list gained; `mote/boolean-shorthand` reported them already, since that rule lives in the plugin.
+- Nothing else in the stack moves: the peer floor `@mote-js/eslint-plugin` `>=0.6.0 <1`, the exact 0.6.0
+  dependency, the commands and the shipped configs are what 0.5.3 carried. This version exists to deliver the
+  sorter pin — the channel through which a host reads the attribute dictionary at all.
+
 ## [0.5.3] - 2026-12-25
 
 ### Changed
@@ -22,9 +38,11 @@ and the versions follow Semantic Versioning.
   constant or a boolean-returning function called `disposed`, `ownsData`, `inScope` — and renames them to the
   question form. The canon paragraph states the boundary that check always had: a declared type member keeps the
   dictionary spelling its owner chose, the shorthand destructuring it borrows that spelling, and an alias is an
-  author name checked as a flag. The mirror side widened to the whole HTML boolean-attribute list, so a host
-  template sorts `inert`, `playsinline` and `itemscope` among the boolean attributes from now on, and
-  `mote/boolean-shorthand` reports a static `inert="true"` it used to let through.
+  author name checked as a flag. The mirror side widened to the whole HTML boolean-attribute list, so
+  `mote/boolean-shorthand` reports a static `inert="true"` it used to let through. A host template does not sort
+  those names among the booleans yet: `code-sort/mote-js-template-order` reads the pattern from the plugin copy
+  its install resolves, and `eslint-plugin-code-sort` 0.5.1 pins `@mote-js/eslint-plugin` 0.5.0 — the order
+  follows once that pin moves and this package pins the release carrying it.
 - The published `dependencies` moved to what the workspace actually runs. `markdownlint-cli2` 0.25.0 closes a
   drift where the repository declared 0.25.0 at its root while `conventions md-lint` drove the 0.24.2 copy
   beside it: the CLI resolves the tool from its own package, so the root pin never reached the run. A host
