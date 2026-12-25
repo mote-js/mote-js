@@ -48,7 +48,7 @@ import {
   listValues,
   mergeClass,
   mergeClasses,
-  needsBinding,
+  mustBind,
   pickClass,
   readItemKey,
   stringify,
@@ -196,11 +196,11 @@ function writeAttr(attr: { boolean: boolean; name: string; value: null | string 
  * The tag's attributes, in markup order.
  *
  * Nothing to bind means no marker: static markup stays as clean as it was written, and the client asks
- * the same question in `needsBinding` before it goes looking for a tag.
+ * the same question in `mustBind` before it goes looking for a tag.
  */
 function writeAttributes(entries: readonly AttrEntry[], mergedClassName: null | string): string {
   let out = '';
-  let placed = false;
+  let isPlaced = false;
   for (const entry of entries) {
     if (entry.isEvent) {
       continue;
@@ -210,13 +210,13 @@ function writeAttributes(entries: readonly AttrEntry[], mergedClassName: null | 
       if (mergedClassName === null) {
         continue;
       }
-      placed = true;
+      isPlaced = true;
       out += ` ${entry.name}="${escapeAttr(mergedClassName)}"`;
       continue;
     }
     out += writeAttr(describeAttr(entry.name, entry.value, entry.boolean, !entry.dynamic));
   }
-  if (!placed && mergedClassName !== null) {
+  if (!isPlaced && mergedClassName !== null) {
     out += ` class="${escapeAttr(mergedClassName)}"`;
   }
   return out;
@@ -281,12 +281,12 @@ function writeElement(ctx: Server, step: ElementStep, frame: Frame, inherit: Inh
   );
 
   const marker =
-    ctx.hydrate && needsBinding(entries, events, step, inherit)
+    ctx.hydrate && mustBind(entries, events, step, inherit)
       ? ` ${HYDRATION_ATTR}="${buildSiteId(frame.path, step.site)}"`
       : '';
   const attrs = writeAttributes(entries, merged) + nativeTexts(events);
   // No anchors inside a `<textarea>` or a `<script>`: a parser reads their content as characters (2.4).
-  const outer = ctx.raw;
+  const isOuter = ctx.raw;
   ctx.raw = step.rawContent;
   let inner: string;
   if (step.voidElement) {
@@ -296,7 +296,7 @@ function writeElement(ctx: Server, step: ElementStep, frame: Frame, inherit: Inh
   } else {
     inner = writeSteps(ctx, step.children, frame, null, null);
   }
-  ctx.raw = outer;
+  ctx.raw = isOuter;
   if (step.voidElement) {
     return `<${step.tag}${marker}${attrs}>`;
   }

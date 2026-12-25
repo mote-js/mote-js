@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { readPackageJson } from './helpers/read-package-json.js';
+
 /** Каталог хоста, когда команда обслуживает репозиторий не из текущей директории. */
 type SetupHooksOptions = {
   directory?: string;
@@ -9,8 +11,14 @@ type SetupHooksOptions = {
 /** Конфиг nano-staged хоста: пишется один раз, дальше хост правит его сам. */
 const CONFIG_PATH = 'nano-staged.js';
 
+/** Каталог хуков husky: его наличие опознаёт репозиторий, который хуки уже завёл. */
+const HOOK_DIR = '.husky';
+
 /** Файл хука, который команда создаёт и сводит на актуальную форму. */
-const HOOK_PATH = '.husky/pre-commit';
+const HOOK_PATH = `${HOOK_DIR}/pre-commit`;
+
+/** Пакет в `devDependencies` корня — объявление, что хуки репозиторию нужны. */
+const HUSKY_PACKAGE = 'husky';
 
 /**
  * Конфиг хоста nano-staged: общий пресет приходит из экспорта `./nanostaged`, хост дописывает своё.
@@ -58,6 +66,28 @@ function convergeHookCall(contents: string): null | string {
 }
 
 /**
+ * Отличает репозиторий, где хук нужен, от того, где его нет и не предвидится: `prepare` вызывает команду
+ * на каждом install, и без такой проверки она заводила бы `.husky/pre-commit` в проекте, который husky
+ * не подключал. Сигналов два — `husky` в `devDependencies` манифеста и уже существующий каталог хуков;
+ * второй держит репозиторий, где зависимости объявлены не в корне, а выше по воркспейсу.
+ * @param hostRoot Каталог хоста.
+ * @returns `true`, когда хост объявил husky или уже держит `.husky/`.
+ */
+function hasHusky(hostRoot: string): boolean {
+  if (fs.existsSync(path.join(hostRoot, HOOK_DIR))) {
+    return true;
+  }
+
+  const manifestPath = path.join(hostRoot, 'package.json');
+
+  if (!fs.existsSync(manifestPath)) {
+    return false;
+  }
+
+  return HUSKY_PACKAGE in (readPackageJson(manifestPath).devDependencies ?? {});
+}
+
+/**
  * Читает файл хоста, приводя окончания строк к LF: checkout на CRLF не должен мешать опознать
  * сгенерированную прежде форму.
  * @param hostRoot Каталог хоста.
@@ -74,10 +104,9 @@ function readNormalized(hostRoot: string, relative: string): null | string {
  * Ставит хук pre-commit: отсутствующий файл создаёт, форму прежнего выпуска заменяет, а правку хоста
  * оставляет как есть — подстановку `node_modules/.bin` в хуке никто, кроме husky, не отменял.
  * @param hostRoot Каталог хоста.
+ * @param current Содержимое хука, прочитанное вызывающей стороной, либо `null`, когда файла нет.
  */
-function scaffoldHook(hostRoot: string): void {
-  const current = readNormalized(hostRoot, HOOK_PATH);
-
+function scaffoldHook(hostRoot: string, current: null | string): void {
   if (current === null) {
     writeFile(hostRoot, HOOK_PATH, PRE_COMMIT_HOOK, `wrote ${HOOK_PATH}`);
     return;
@@ -99,13 +128,28 @@ function scaffoldHook(hostRoot: string): void {
 }
 
 /**
- * Сводит хук husky и конфиг nano-staged в каталоге хоста.
+ * Сводит хук husky и конфиг nano-staged в каталоге хоста; репозиторий без husky пропускается целиком.
  * @param directory Каталог репозитория, по умолчанию — текущий.
  * @returns `0`: пропущенная правка хоста — не отказ, команда никогда не ломает коммит хоста.
  */
 function setupHooks({ directory = process.cwd() }: SetupHooksOptions = {}): number {
-  scaffoldHook(directory);
+  if (!hasHusky(directory)) {
+    console.info(`skip hooks (${HUSKY_PACKAGE} is not a devDependency and ${HOOK_DIR}/ is absent)`);
+    return 0;
+  }
+
+  const hookContents = readNormalized(directory, HOOK_PATH);
+
+  // Проводка husky нужна там, где хука ещё не было: если файл на месте, `prepare` с `husky` в репозитории
+  // уже стоит, и повторный запуск команды не должен печатать инструкцию на каждом install.
+  const isHookMissing = hookContents === null;
+
+  scaffoldHook(directory, hookContents);
   writeIfMissing(directory, CONFIG_PATH, NANO_STAGED_CONFIG);
+
+  if (!isHookMissing) {
+    return 0;
+  }
 
   console.info(
     [

@@ -18,7 +18,7 @@ import { Computation, nextVersion, refresh, trackRead } from './graph.js';
  * stack breaks.
  */
 export class Computed<T> extends Computation {
-  private evaluated = false;
+  private isEvaluated = false;
   private value!: T;
 
   constructor(private readonly fn: () => T) {
@@ -43,30 +43,30 @@ export class Computed<T> extends Computation {
     const end = this.beginRun();
     // The flag is cleared before the body. A write into the node's own dependency during a run
     // has to leave it marked, otherwise the next change is lost: after `end()` the graph is clean.
-    this.dirty = false;
-    this.running = true;
+    this.isDirty = false;
+    this.isRunning = true;
     try {
       const next = this.fn();
-      const changed = !this.evaluated || !Object.is(next, this.value);
+      const hasChanged = !this.isEvaluated || !Object.is(next, this.value);
       this.value = next;
-      this.evaluated = true;
-      if (changed) {
+      this.isEvaluated = true;
+      if (hasChanged) {
         this.version = nextVersion();
       }
     } finally {
-      this.running = false;
+      this.isRunning = false;
       end();
     }
   }
 
   private resolve(): void {
-    if (this.running) {
+    if (this.isRunning) {
       throw new MoteError('E_CYCLE_DETECTED');
     }
     // The first read always computes; after that the graph decides by version.
-    if (!this.evaluated) {
+    if (!this.isEvaluated) {
       this.recompute();
-    } else if (this.dirty) {
+    } else if (this.isDirty) {
       refresh(this);
     }
   }

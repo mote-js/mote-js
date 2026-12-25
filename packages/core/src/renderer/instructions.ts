@@ -310,7 +310,7 @@ const plans = new WeakMap<Component, TemplatePlan>();
 
 function buildAttrSpec(attr: TemplateAttribute, ctx: BuildContext): AttrSpec {
   const parts: Part[] = [];
-  let dynamic = false;
+  let isDynamic = false;
   for (const part of attr.parts) {
     if (part.kind === 'literal') {
       const text = unescapeBraces(part.text);
@@ -319,15 +319,15 @@ function buildAttrSpec(attr: TemplateAttribute, ctx: BuildContext): AttrSpec {
       }
       continue;
     }
-    dynamic = true;
+    isDynamic = true;
     parts.push({ expr: buildExpr(part), kind: 'dyn', site: nextSite(ctx) });
   }
   return {
     boolean: BOOLEAN_ATTRIBUTES.has(attr.lowerName),
     // A value written without an expression is what it says: `attr=""` and a bare `attr` are both the
     // empty string, and 2.2 reads that as presence for a boolean name.
-    constant: dynamic ? null : attr.raw,
-    dynamic,
+    constant: isDynamic ? null : attr.raw,
+    dynamic: isDynamic,
     key: camelName(attr.lowerName),
     name: attr.name,
     parts,
@@ -429,7 +429,7 @@ function collectArms(nodes: readonly TemplateNode[], from: number): { after: num
       continue;
     }
     if (sibling.kind === 'text') {
-      if (!isWhitespace(sibling.raw) || !looksLikeArm(nodes, after + 1)) {
+      if (!isWhitespace(sibling.raw) || !mayContinueArm(nodes, after + 1)) {
         break;
       }
       after += 1;
@@ -676,7 +676,7 @@ function isWhitespace(text: string): boolean {
 }
 
 /** Is the arm of a chain still coming after this position? */
-function looksLikeArm(nodes: readonly TemplateNode[], from: number): boolean {
+function mayContinueArm(nodes: readonly TemplateNode[], from: number): boolean {
   for (let i = from; i < nodes.length; i += 1) {
     const node = nodes[i]!;
     if (node.kind === 'comment') {
@@ -792,9 +792,9 @@ function textChildren(el: TemplateElement, ctx: BuildContext): Step[] {
   });
 }
 
-function textStep(node: TemplateText, inTextarea: boolean, ctx: BuildContext): Step {
+function textStep(node: TemplateText, isInsideTextarea: boolean, ctx: BuildContext): Step {
   const parts: Part[] = [];
-  let dynamic = false;
+  let isDynamic = false;
   const lit = (text: string): void => {
     const last = parts[parts.length - 1];
     // Adjacent literals are one text node in the DOM, so they have to be one part in the plan: the
@@ -815,7 +815,7 @@ function textStep(node: TemplateText, inTextarea: boolean, ctx: BuildContext): S
         }
         continue;
       }
-      dynamic = true;
+      isDynamic = true;
       parts.push({ expr: buildExpr(part), kind: 'dyn', site: nextSite(ctx) });
     }
   } else {
@@ -823,10 +823,10 @@ function textStep(node: TemplateText, inTextarea: boolean, ctx: BuildContext): S
   }
   const only = parts.length === 1 ? parts[0]! : null;
   return {
-    dynamic,
+    dynamic: isDynamic,
     k: 'text',
     parts,
-    twoWay: inTextarea && only && only.kind === 'dyn' ? parseSignalText(only.expr.text) : null,
+    twoWay: isInsideTextarea && only && only.kind === 'dyn' ? parseSignalText(only.expr.text) : null,
   };
 }
 

@@ -289,17 +289,17 @@ export function createInstance(component: Component, options: CreateInstanceOpti
 
   scope['props'] = propsView;
 
-  let disposed = false;
+  let isDisposed = false;
 
   const instance: Instance = {
     children: new Set(),
     component,
 
     dispose(): void {
-      if (disposed) {
+      if (isDisposed) {
         return;
       }
-      disposed = true;
+      isDisposed = true;
       untrack(() => definition.unmount?.(scope, propsView));
       // Nothing detaches a child from this set on its way out — a child only clears its own — so the set can be
       // walked while it is being disposed.

@@ -3,6 +3,22 @@
 All notable changes to `@mote-js/core` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.4.1] - 2026-12-25
+
+### Fixed
+
+- `<script nomodule>` compiles. `nomodule` is a boolean attribute in the HTML spec: the rule's mirror
+  dictionary held it while the compiler's tables did not, so the name tripped `isKnownDomAttribute`. Once it
+  joins `BOOLEAN_ATTRIBUTES`, a bound `nomodule="{legacy}"` draws as a bare attribute the way `disabled` does.
+  Covered by `template/tests/parse.test.ts` and `renderer/tests/server.test.ts`.
+
+### Changed
+
+- Internal fields of the signal graph read as questions: `Effect.isDisposed`, `Scope.isDisposed`,
+  `Computed.isEvaluated`, `Computation.isDirty` / `isQueued` / `isRunning`. Each carries an `@internal` tag and
+  no module outside the package reads them, but `Effect`, `Scope` and `Computed` are exported as types from the
+  root entry, so the shipped `.d.ts` shape moves with the rename.
+
 ## [0.4.0] - 2026-12-23
 
 ### Changed

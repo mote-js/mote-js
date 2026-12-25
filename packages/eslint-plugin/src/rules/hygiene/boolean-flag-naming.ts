@@ -32,7 +32,7 @@ type BooleanFlagVariant = 'callable' | 'flag';
 type EsTreeNodeToTSNodeMap = NonNullable<ParserServices['esTreeNodeToTSNodeMap']>;
 
 const MESSAGES = {
-  booleanCallableName: 'Boolean callable "{{name}}" must read as a question (is*, has*, needs*, can*, …).',
+  booleanCallableName: 'Boolean callable "{{name}}" must read as a question (is*, has*, can*, should*, must*, …).',
   booleanFlagName:
     'Boolean flag "{{name}}" must be is*, has*, or a native DOM mirror name (checked, disabled, required, …) — not show*/hide* or arbitrary names.',
   booleanMemberName:
@@ -136,7 +136,7 @@ const booleanFlagNamingRule: BooleanFlagRuleModule = {
   meta: {
     docs: {
       description:
-        'Require conventional names for boolean flags and predicates (is*, has*, or native DOM mirrors for flags).',
+        'Require conventional names for boolean flags and predicates (question verbs or native DOM mirrors).',
     },
     messages: MESSAGES,
     schema: [],
@@ -315,15 +315,22 @@ function reportIfBooleanBinding(
       continue;
     }
 
-    if (propertyNode.key.type === AST_NODE_TYPES.Identifier) {
-      const isKeyBoolean = isBooleanTypedEstreeNode(propertyNode, checker, esTreeNodeToTSNodeMap);
+    const { key } = propertyNode;
 
-      if (isKeyBoolean) {
-        reportFlagName(context, propertyNode.key);
-      }
+    // Ключ шаблона — не авторское имя: оно приходит из объявленного поля, где префикс диктует
+    // словарь платформы (тот же принцип у `TSPropertySignature`). Здесь только запрет императива.
+    if (
+      key.type === AST_NODE_TYPES.Identifier &&
+      isBooleanTypedEstreeNode(propertyNode, checker, esTreeNodeToTSNodeMap)
+    ) {
+      reportMemberName(context, key);
     }
 
-    reportIfBooleanBinding(context, typeServices, propertyNode.value, kind, initNode);
+    // Шорткат берёт spelling поля, и проверяя ещё и его значение правило просит переименовать чужой
+    // контракт. Авторское имя появляется вместе с алиасом — вот он и проходит проверку флага.
+    if (!propertyNode.shorthand) {
+      reportIfBooleanBinding(context, typeServices, propertyNode.value, kind, initNode);
+    }
   }
 }
 

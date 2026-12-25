@@ -83,6 +83,17 @@ describe('2.2 атрибуты', () => {
     expect(out({ state: () => ({}), template: '<input min="{0}" max="{false}">' })).toBe('<input min="0" max="false">');
   });
 
+  it('булев атрибут из таблиц компилятора рисуется присутствием', () => {
+    // `nomodule` не было в `BOOLEAN_ATTRIBUTES`, и truthy рисовал `nomodule="1"` там, где достаточно
+    // голого имени: присутствие булева атрибута и есть значение (2.2).
+    expect(out({ state: () => ({ legacy: 1 }), template: '<script nomodule="{legacy}">var a = 1;</script>' })).toBe(
+      '<script nomodule>var a = 1;</script>',
+    );
+    expect(out({ state: () => ({ legacy: '' }), template: '<script nomodule="{legacy}">var a = 1;</script>' })).toBe(
+      '<script>var a = 1;</script>',
+    );
+  });
+
   it('пустое и whitespace значение не рисуется', () => {
     expect(out({ state: () => ({ a: '', b: '  ' }), template: '<div class="{a} {b}">x</div>' })).toBe('<div>x</div>');
     expect(out({ state: () => ({ u: null }), template: '<a href="{u}">x</a>' })).toBe('<a>x</a>');

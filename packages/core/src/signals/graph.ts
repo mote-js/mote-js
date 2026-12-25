@@ -25,7 +25,7 @@ let batchDepth = 0;
 /** Monotonic change counter; `0` means "this value has never changed". */
 let clock = 0;
 
-let flushing = false;
+let isFlushing = false;
 
 /** Effect queue: marked effects land here, flush runs them in level order. */
 let queue: Computation[] = [];
@@ -44,17 +44,17 @@ export abstract class Computation extends Source {
   /** @internal dependencies of the previous run: node → version seen at read time */
   deps: Map<Source, number> = new Map();
   /** @internal the value may be stale and needs checking */
-  dirty = true;
+  isDirty = true;
+  /** @internal whether the node already sits in the queue */
+  isQueued = false;
+  /** @internal the body is executing right now — the flag that catches self-reference */
+  isRunning = false;
   /** @internal deepest dependency level: sets run order inside a flush */
   level = 0;
   /** @internal dependencies of the current run; `null` when no run is in progress */
   nextDeps: Map<Source, number> | null = null;
   /** @internal child computations of the last run */
   owned: null | Scope = null;
-  /** @internal whether the node already sits in the queue */
-  queued = false;
-  /** @internal the body is executing right now — the flag that catches self-reference */
-  running = false;
 
   /** @internal */
   hasStaleSource(): boolean {
@@ -78,15 +78,15 @@ export abstract class Computation extends Source {
   /**
    * Runs only if a dependency returned a different value.
    *
-   * The `dirty` flag is cleared before the check: a false alarm (upstream settled on the same
+   * The `isDirty` flag is cleared before the check: a false alarm (upstream settled on the same
    * value) must not leave the node marked forever.
    */
   /** @internal */
   runIfChanged(): void {
-    if (!this.dirty) {
+    if (!this.isDirty) {
       return;
     }
-    this.dirty = false;
+    this.isDirty = false;
     if (this.hasStaleSource()) {
       this.recompute();
     }
@@ -110,12 +110,12 @@ export abstract class Computation extends Source {
     setActiveComputation(this);
     setActiveScope(owned);
 
-    let done = false;
+    let isDone = false;
     return () => {
-      if (done) {
+      if (isDone) {
         return;
       }
-      done = true;
+      isDone = true;
       setActiveComputation(prevComp);
       setActiveScope(prevScope);
       this.commitDeps();
@@ -167,10 +167,10 @@ export function batch<T>(fn: () => T): T {
 
 /** @internal */
 export function enqueue(comp: Computation): void {
-  if (comp.queued) {
+  if (comp.isQueued) {
     return;
   }
-  comp.queued = true;
+  comp.isQueued = true;
   queue.push(comp);
 }
 
@@ -182,10 +182,10 @@ export function enqueue(comp: Computation): void {
  * born during the flush are picked up by the same loop.
  */
 export function flush(): void {
-  if (flushing || batchDepth > 0 || queue.length === 0) {
+  if (isFlushing || batchDepth > 0 || queue.length === 0) {
     return;
   }
-  flushing = true;
+  isFlushing = true;
   let passes = 0;
   try {
     while (queue.length > 0) {
@@ -196,14 +196,14 @@ export function flush(): void {
       queue = [];
       items.sort((a, b) => a.level - b.level);
       for (const comp of items) {
-        comp.queued = false;
+        comp.isQueued = false;
         comp.runIfChanged();
       }
     }
   } finally {
     // The queue is not discarded: nodes left behind by an exception stay marked, and the next
     // flush has to catch up with them. Only the flush flag is cleared.
-    flushing = false;
+    isFlushing = false;
   }
 }
 
@@ -220,10 +220,10 @@ export function getActiveComputation(): Computation | null {
  */
 export function markDirty(node: Source): void {
   for (const obs of node.observers) {
-    if (obs.dirty) {
+    if (obs.isDirty) {
       continue;
     }
-    obs.dirty = true;
+    obs.isDirty = true;
     obs.onMarked();
     markDirty(obs);
   }
@@ -257,11 +257,11 @@ export function onCleanup(fn: Cleanup): void {
 /**
  * Brings a node up to date. A signal is always current — it holds no derived state.
  *
- * `running` means a cycle: the computation reaches itself through somebody else's body.
+ * `isRunning` means a cycle: the computation reaches itself through somebody else's body.
  */
 export function refresh(node: Source): void {
   if (node instanceof Computation) {
-    if (node.running) {
+    if (node.isRunning) {
       throw new MoteError('E_CYCLE_DETECTED');
     }
     node.runIfChanged();
@@ -305,7 +305,7 @@ export function unlink(comp: Computation): void {
     dep.observers.delete(comp);
   }
   comp.deps.clear();
-  comp.queued = false;
+  comp.isQueued = false;
 }
 
 /** Reads inside do not subscribe. Writes behave as usual. */

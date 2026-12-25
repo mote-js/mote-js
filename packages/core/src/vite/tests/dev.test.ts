@@ -47,10 +47,10 @@ const request = (url: string): Request => new Request(`${AT}${url}`);
 const rootOf = (name: string): string => path.join(TMP, name);
 
 /** Тот же файл папки, но с middleware, который появится только после правки (8). */
-const serverOf = (title: string, guarded: boolean): string =>
+const serverOf = (title: string, isGuarded: boolean): string =>
   [
     loaderOf(title).trimEnd(),
-    guarded
+    isGuarded
       ? [
           "import { defineMiddleware } from '@mote-js/core/server';",
           '',

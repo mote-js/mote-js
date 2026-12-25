@@ -136,11 +136,12 @@ export function carryTag(
   root: ElementStep | null,
 ): Carried {
   const split = splitTag(collectEntries([{ bind: step.bind, scope, specs: step.attrs }]), declared);
-  const carried = split.attrs.length > 0 || split.events.length > 0 || step.classAttr !== null || split.class !== null;
+  const hasCarried =
+    split.attrs.length > 0 || split.events.length > 0 || step.classAttr !== null || split.class !== null;
   // `is` picks a wrapper tag, never an attribute of the child's own root (2.9).
   const skip = new Set<string>([...split.propEntries.map((entry) => entry.name.toLowerCase()), 'is']);
   const inherit: Inherit | null =
-    root && carried
+    root && hasCarried
       ? {
           attrs: split.attrs.map((entry) => entry.spec).filter((spec): spec is AttrSpec => spec !== null),
           bind: step.bind,
@@ -151,7 +152,7 @@ export function carryTag(
           skip,
         }
       : null;
-  return { inherit, skip, split, wrapper: carried && root === null };
+  return { inherit, skip, split, wrapper: hasCarried && root === null };
 }
 
 /**
@@ -355,7 +356,7 @@ export function mergeClasses(first: null | string, second: null | string): null 
  * before it looks the tag up. Two answers that differ are a hydration mismatch nobody reports: the
  * binding silently finds nothing.
  */
-export function needsBinding(
+export function mustBind(
   entries: readonly AttrEntry[],
   events: readonly EventSpec[],
   step: ElementStep,

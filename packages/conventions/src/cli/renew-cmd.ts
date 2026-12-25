@@ -4,6 +4,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { readInstalledVersion, refreshGeneratedFiles } from './helpers/installed-copy.js';
 import { createLogger } from './helpers/log.js';
 import { buildInstallCommand, buildUpdateCommands, detectPackageManager } from './helpers/package-manager.js';
 import { checkPeerRanges, syncPeerDependencies } from './helpers/peer-sync.js';
@@ -66,6 +67,8 @@ function listDependencyNames(section: Record<string, string> | undefined): strin
 
 async function main(): Promise<void> {
   const manager = detectPackageManager(cwd);
+  // Версия копии до обновления: по ней решается, нужны ли производным файлам перегон.
+  const installedBefore = readInstalledVersion(cwd);
   // Workspace pins live on the release ritual: `--latest` would overwrite them with the registry
   // newest, and a pin no longer matching the workspace version breaks the local link.
   const workspaceNames = readWorkspaceNames(cwd);
@@ -100,6 +103,11 @@ async function main(): Promise<void> {
 
   log('Installing dependencies…');
   execSync(buildInstallCommand(manager), { cwd, stdio: 'inherit' });
+
+  // `prepare` менеджер запускает не на каждой установке, а общий контракт живёт в установленной копии:
+  // если копия сменилась, производные файлы перегоняются ею же, иначе репозиторий остаётся с текстом
+  // прежнего выпуска (`AGENTS.md` сортера пережил подъём 0.5.2 не перегнанным).
+  refreshGeneratedFiles(cwd, installedBefore);
 
   checkPeerRanges(cwd);
 

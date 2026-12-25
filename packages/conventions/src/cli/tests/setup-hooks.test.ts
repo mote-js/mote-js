@@ -5,6 +5,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import { setupHooks } from '../setup-hooks.js';
 
+/** Манифест хоста по умолчанию: `husky` в devDependency — сигнал, что хук здесь нужен; без него пропуск. */
+const HOST_MANIFEST = '{"devDependencies":{"husky":"9.1.7"},"name":"host"}\n';
+
 /** Форма хука из прежних выпусков — та, что уходила с кодом 0, не запустив линтеры. */
 const OUTDATED_HOOK = 'npx nano-staged\n';
 
@@ -15,14 +18,15 @@ const SCAFFOLDED_HOOK = 'nano-staged\n';
 const roots: string[] = [];
 
 /**
- * Строит каталог хоста с переданными файлами.
+ * Строит каталог хоста с переданными файлами; манифест с объявленным husky добавляется, если кейс его не
+ * переопределил, — остальные файлы пишутся как есть.
  * @param files Содержимое по путям внутри хоста.
  * @returns Абсолютный путь каталога хоста.
  */
 function makeHost(files: Record<string, string> = {}): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'conventions-hooks-'));
 
-  for (const [relative, source] of Object.entries(files)) {
+  for (const [relative, source] of Object.entries({ 'package.json': HOST_MANIFEST, ...files })) {
     const file = path.join(root, relative);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, source, 'utf8');
@@ -117,6 +121,26 @@ describe('setupHooks', () => {
     setupHooks({ directory: root });
 
     expect(readHostFile(root, 'nano-staged.js')).toBe(config);
+  });
+
+  it('не заводит хуков там, где husky не объявлен: `prepare` вызывает команду на каждом install', () => {
+    const root = makeHost({ 'package.json': '{"name":"host"}\n' });
+
+    expect(setupHooks({ directory: root })).toBe(0);
+
+    expect(fs.existsSync(path.join(root, '.husky'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'nano-staged.js'))).toBe(false);
+  });
+
+  it('сводит хук по одному только каталогу `.husky`, когда манифест husky не называет', () => {
+    const root = makeHost({
+      '.husky/pre-commit': OUTDATED_HOOK,
+      'package.json': '{"name":"host"}\n',
+    });
+
+    setupHooks({ directory: root });
+
+    expect(readHostFile(root, '.husky/pre-commit')).toBe(SCAFFOLDED_HOOK);
   });
 });
 

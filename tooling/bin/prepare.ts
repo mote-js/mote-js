@@ -4,10 +4,12 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-// Сгенерированное состояние репозитория: `AGENTS.md`, пин Node и проекции `.vscode/`. Скрипт живёт в
-// `prepare`, который pnpm запускает и на чистом checkout — там CLI `@mote-js/conventions` ещё не собран,
-// поэтому пропуск до первой сборки норма, а не ошибка. `pnpm agents` требует обратного через `--strict`.
-const SUBCOMMANDS = ['setup-agents', 'setup-nvmrc', 'setup-vscode'];
+// Сгенерированное состояние репозитория: `AGENTS.md`, хук pre-commit, пин Node и проекции `.vscode/`.
+// Скрипт живёт в `prepare`, который pnpm запускает и на чистом checkout — там CLI `@mote-js/conventions`
+// ещё не собран, поэтому пропуск до первой сборки норма, а не ошибка. `pnpm agents` требует обратного
+// через `--strict`. Порядок в цепочке роли не играет: заглушку `.husky/_` создаёт `husky` в конце, а тело
+// хука от неё не зависит.
+const SUBCOMMANDS = ['setup-agents', 'setup-hooks', 'setup-nvmrc', 'setup-vscode'];
 
 const rootDir = path.resolve(import.meta.dirname, '../..');
 const cliPath = path.join(rootDir, 'packages', 'conventions', 'dist', 'cli.js');

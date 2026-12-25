@@ -163,7 +163,7 @@ function parseMoteJsTemplate(code: string): MoteJsProgram {
     attrQuote = QuoteType.NoValue;
   }
 
-  function openElement(tagBodyEnd: number, selfClosed: boolean): void {
+  function openElement(tagBodyEnd: number, isSelfClosed: boolean): void {
     if (!pendingTag) {
       return;
     }
@@ -178,7 +178,7 @@ function parseMoteJsTemplate(code: string): MoteJsProgram {
     top().children.push(element);
     pendingTag = '';
     pendingAttributes = [];
-    if (!selfClosed && !VOID_TAGS.has(element.tag.toLowerCase())) {
+    if (!isSelfClosed && !VOID_TAGS.has(element.tag.toLowerCase())) {
       stack.push(element);
     }
   }

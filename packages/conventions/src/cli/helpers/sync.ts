@@ -53,14 +53,14 @@ function buildRewrittenExcludeEntry(entry: ExcludeEntry, pkg: PackageJson, domin
 function countQuoteStyles(lines: string[]): QuoteStyle {
   let doubleQuoteCount = 0;
   let quoteTally = 0;
-  let inExcludes = false;
+  let isInExcludes = false;
   for (const line of lines) {
     // A top-level key closes the block, so only the indented entries of the list qualify.
     if (/^\S/.test(line)) {
-      inExcludes = line.startsWith('minimumReleaseAgeExclude:');
+      isInExcludes = line.startsWith('minimumReleaseAgeExclude:');
       continue;
     }
-    if (!inExcludes) {
+    if (!isInExcludes) {
       continue;
     }
     const match = EXCLUDE_LINE_RE.exec(line);
@@ -145,16 +145,16 @@ function syncPnpmWorkspace(cwd: string): void {
   const lines = fs.readFileSync(workspacePath, 'utf-8').split('\n');
   const dominantQuote = countQuoteStyles(lines);
   let isChanged = false;
-  let inExcludes = false;
+  let isInExcludes = false;
   const updated: string[] = [];
 
   for (const line of lines) {
     if (/^\S/.test(line)) {
-      inExcludes = line.startsWith('minimumReleaseAgeExclude:');
+      isInExcludes = line.startsWith('minimumReleaseAgeExclude:');
       updated.push(line);
       continue;
     }
-    const entry = inExcludes ? readExcludeEntry(line) : null;
+    const entry = isInExcludes ? readExcludeEntry(line) : null;
     const rewritten = entry ? buildRewrittenExcludeEntry(entry, pkg, dominantQuote) : null;
     if (!rewritten) {
       updated.push(line);

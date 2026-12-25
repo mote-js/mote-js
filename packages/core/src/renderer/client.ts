@@ -69,7 +69,7 @@ import {
   listValues,
   mergeClass,
   mergeClasses,
-  needsBinding,
+  mustBind,
   PROPERTY_NAMES,
   pickClass,
   type ResolvedAttr,
@@ -247,12 +247,12 @@ function applyAttrs(
   }
 
   for (const [lower, attr] of next) {
-    const written = applied.has(lower);
-    if (written && applied.get(lower) === attr.text) {
+    const isApplied = applied.has(lower);
+    if (isApplied && applied.get(lower) === attr.text) {
       continue;
     }
     applied.set(lower, attr.text);
-    if (!written && showsText(el, attr.name, attr.text)) {
+    if (!isApplied && isShowingText(el, attr.name, attr.text)) {
       continue;
     }
     if (attr.text === null) {
@@ -286,13 +286,13 @@ function applyControl(el: Element, name: string, entry: AttrEntry, attr: Resolve
     }
     return;
   }
-  const on = Boolean(entry.value);
+  const isOn = Boolean(entry.value);
   if (name === 'checked') {
-    control.checked = on;
+    control.checked = isOn;
   } else {
-    control.selected = on;
+    control.selected = isOn;
   }
-  if (on) {
+  if (isOn) {
     el.setAttribute(name, '');
   } else {
     el.removeAttribute(name);
@@ -347,7 +347,7 @@ function bindElement(host: Host, step: ElementStep, frame: Frame, inherit: Inher
   const read = elementRead(step, frame, inherit);
   const own = inherit ? [...step.events, ...inherit.events] : step.events;
   const id = buildSiteId(frame.path, step.site);
-  const el = needsBinding(read().entries, own, step, inherit)
+  const el = mustBind(read().entries, own, step, inherit)
     ? (host.anchors.els.get(id) ?? mismatch(`the tag "${id}"`))
     : null;
   if (el) {
@@ -630,7 +630,7 @@ function createElement(host: Host, step: ElementStep, frame: Frame, inherit: Inh
   const el = host.doc.createElement(step.tag);
   const own = inherit ? [...step.events, ...inherit.events] : step.events;
   const read = elementRead(step, frame, inherit);
-  if (needsBinding(read().entries, own, step, inherit)) {
+  if (mustBind(read().entries, own, step, inherit)) {
     el.setAttribute(HYDRATION_ATTR, buildSiteId(frame.path, step.site));
   }
   writeNative(el, own);
@@ -894,6 +894,12 @@ function insertArea(area: Area, nodes: readonly Node[]): void {
   for (const node of nodes) {
     parent.insertBefore(node, area.close);
   }
+}
+
+/** Does the tag already carry this text, so that writing it again would be a change to nothing? */
+function isShowingText(el: Element, name: string, text: null | string): boolean {
+  const current = el.getAttribute(name);
+  return text === null ? current === null : current === text;
 }
 
 /**
@@ -1163,12 +1169,6 @@ function seedInstance(instance: Instance, seeds: Map<string, unknown>, isRoot: b
   }
 }
 
-/** Does the tag already carry this text, so that writing it again would be a change to nothing? */
-function showsText(el: Element, name: string, text: null | string): boolean {
-  const current = el.getAttribute(name);
-  return text === null ? current === null : current === text;
-}
-
 /**
  * The half of the contract that belongs to a document: `mount`, then `watch` (3).
  *
@@ -1180,12 +1180,12 @@ function startInstance(instance: Instance): void {
   untrack(() => definition.mount?.(scope, scope.props as Members));
   for (const [field, watcher] of Object.entries(definition.watch ?? {})) {
     const name = camelName(field);
-    let started = false;
+    let isStarted = false;
     let previous: unknown;
     effect(() => {
       const next = scope[name];
-      if (!started) {
-        started = true;
+      if (!isStarted) {
+        isStarted = true;
         previous = next;
         return;
       }

@@ -68,7 +68,7 @@ export type StyleInput = RouteSheet | string | StyleTag;
 export function createStyleCollector(options: StyleCollectorOptions = {}): StyleCollector {
   const url = options.url ?? ((file: string) => `/${file}`);
   // A reader is what makes inlining possible at all, so its absence decides the default (7.4).
-  const inline = options.inline ?? options.read !== undefined;
+  const isInline = options.inline ?? options.read !== undefined;
 
   async function tags(sheets: readonly StyleInput[]): Promise<StyleTag[]> {
     const out: StyleTag[] = [];
@@ -86,7 +86,7 @@ export function createStyleCollector(options: StyleCollectorOptions = {}): Style
     const sheet: StyleTag = { ...base, url: base.url ?? url(base.file) };
     // Three voices decide: the caller's own `inline`, a sheet the project named `.critical.css` (7.4), and a
     // component that said `critical: true` — the module knows its own first paint better than the build does.
-    const shouldInline = sheet.inline ?? (isCritical || base.critical === true || inline);
+    const shouldInline = sheet.inline ?? (isCritical || base.critical === true || isInline);
     const css = sheet.css ?? (shouldInline && options.read ? await options.read(sheet.file) : null);
     return { ...sheet, css: css ?? null, inline: shouldInline };
   }

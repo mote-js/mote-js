@@ -31,14 +31,14 @@ export type EffectBody = () => Cleanup | void;
  * disposed, on `dispose` they go with the effect.
  */
 export class Effect extends Computation implements Disposable {
-  /** @internal */ disposed = false;
+  /** @internal */ isDisposed = false;
   /** @internal the owner the effect was registered with at creation */
   private owner: null | Scope = null;
 
   constructor(private readonly fn: EffectBody) {
     super();
     // The first run is direct, not through the queue: dependencies are not collected yet.
-    this.dirty = false;
+    this.isDirty = false;
     this.owner = getActiveScope();
     this.owner?.adopt(this);
     this.recompute();
@@ -46,10 +46,10 @@ export class Effect extends Computation implements Disposable {
 
   /** Detaches from value sources, runs cleanups, disposes child computations. Idempotent. */
   dispose(): void {
-    if (this.disposed) {
+    if (this.isDisposed) {
       return;
     }
-    this.disposed = true;
+    this.isDisposed = true;
     runCleanups(this);
     this.owned?.dispose();
     unlink(this);
@@ -59,20 +59,20 @@ export class Effect extends Computation implements Disposable {
 
   /** @internal The effect is the only lazy node that runs on its own: it sits in the queue. */
   override onMarked(): void {
-    if (!this.disposed) {
+    if (!this.isDisposed) {
       enqueue(this);
     }
   }
 
   /** @internal */
   recompute(): void {
-    if (this.disposed) {
+    if (this.isDisposed) {
       return;
     }
     const end = this.beginRun();
     // Before the body, not in `finally`: a write to a dependency read during the run marks the
     // effect again, and that mark has to reach the queue.
-    this.dirty = false;
+    this.isDirty = false;
     try {
       const cleanup = this.fn();
       if (typeof cleanup === 'function') {
@@ -85,7 +85,7 @@ export class Effect extends Computation implements Disposable {
 
   /** @internal */
   override runIfChanged(): void {
-    if (this.disposed) {
+    if (this.isDisposed) {
       return;
     }
     super.runIfChanged();

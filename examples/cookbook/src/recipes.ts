@@ -103,8 +103,8 @@ export function put(draft: {
   tags: string[];
   title: string;
 }): void {
-  const known = bySlug(draft.slug) !== null;
-  if (known) {
+  const isKnown = bySlug(draft.slug) !== null;
+  if (isKnown) {
     db()
       .update(recipes)
       .set({

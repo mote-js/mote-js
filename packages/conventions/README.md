@@ -205,16 +205,23 @@ The package installs a `conventions` binary:
 | `conventions md-lint [files…]` | Markdownlint alone; named paths replace the tree glob |
 | `conventions path-lint [dir]` | relative module specifiers only: each one has to resolve on disk |
 | `conventions publish [--dry-run]` | previews the publish gate: what the next push ships, local dependency specs refused |
-| `conventions renew [--actions]` | dependency versions and tool pins; `--actions` adds `uses:` pins in `.github/workflows` |
+| `conventions renew [--actions]` | dependency versions, tool pins, and the files derived from the installed copy once that copy moves |
 | `conventions setup-agents` | merges `agents/RULES.md` into the host repo's `AGENTS.md` |
 | `conventions setup-hooks [dir]` | scaffolds or converges the husky pre-commit hook and the `nano-staged` config |
 | `conventions setup-nvmrc` | writes the shared Node pin into the host's `.nvmrc` and reports an `engines.node` that asks for another major |
 | `conventions setup-vscode [dir]` | converges `.vscode/settings.json` and `.vscode/extensions.json` onto the shared editor layer, keeping the host's own keys, then formats the files through the host's Biome |
 
 `renew` raises every dependency to its newest release and keeps tool pins in step with the manifest.
-`--actions` adds the GitHub step: it asks the API for the latest release of each `uses:` repository,
-one request per line and unauthenticated, so a host opts into the cost rather than pays it on every
-run. A repository without `.github/workflows` skips the step either way.
+When the installed `@mote-js/conventions` ends the pass on a different version than it started on, the
+derived files are regenerated from that copy — `AGENTS.md`, the hook, `.nvmrc`, `.vscode/` — in a separate
+process, because the running CLI resolved its own package root at startup and would otherwise read the
+rules of the version it began on. A repository whose copy did not move hears a skip and keeps its files:
+`setup-vscode` unions lists and a needless pass would touch what no change asked it to touch. `prepare`
+carries the same commands, but a package manager does not run it on every install, which is why the
+refresh belongs to `renew` rather than to the install. `--actions` adds the GitHub step: it asks the API
+for the latest release of each `uses:` repository, one request per line and unauthenticated, so a host opts
+into the cost rather than pays it on every run. A repository without `.github/workflows` skips the step
+either way.
 
 `path-lint` answers the question a moved suite leaves open: the specifier still reads like the old tree.
 It reads the parse tree rather than the text, so a path inside a comment or inside a code sample held in a
@@ -238,16 +245,21 @@ consumes freshly moved code can only publish once the producer's version is in t
 the consumer's pin must rise in the same cycle. `publish --dry-run` surfaces exactly this before
 the push.
 
-Update the package itself before running `renew` (`npm install -D @mote-js/conventions@latest`):
-the command executes the installed CLI, so an outdated install drives the pass with whatever
-behavior that older version shipped.
+Update the package itself before running `renew` (`npm install -D @mote-js/conventions@latest`): the
+command executes the installed CLI, so an outdated install drives the pass with whatever behavior that
+older version shipped — the derived-file refresh included, since it is the older copy that decides whether
+the version moved.
 
 `setup-hooks [dir]` converges a hook an earlier release scaffolded rather than skipping any file that
 already exists: a repository holding the generated `npx nano-staged` line gets the bare `nano-staged`,
 while a host-authored body — an extra task, a manager-specific wrapper — stays exactly as the repository
-wrote it, which is what makes the command safe to wire into `prepare`. The bare name is the part that
-carries the gate. Git runs hooks from the top of the worktree and the husky stub prepends
-`node_modules/.bin` to `PATH`, so the hook names a binary the root manifest installs, while a wrapper that
+wrote it, which is what makes the command safe to wire into `prepare`. The guard runs the other way too: the
+command acts only when the root manifest lists `husky` among its `devDependencies` or when `.husky/` already
+exists, and it prints the wiring steps only where no hook existed — `prepare` fires on every install, and
+scaffolding a hook into a repository that never wired husky would be a surprise rather than a service.
+
+The bare name is the part that carries the gate. Git runs hooks from the top of the worktree and the husky stub
+prepends `node_modules/.bin` to `PATH`, so the hook names a binary the root manifest installs, while a wrapper that
 resolves the package through its own lookup can return success without ever starting the linters — a green
 gate over an unlinted commit. Hence `nano-staged` and `husky` belong in the root `devDependencies` of a
 workspace, not on one package: a nested install puts its bin in that package's folder only.

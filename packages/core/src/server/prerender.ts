@@ -106,7 +106,7 @@ function ancestorAt(table: readonly CompiledRoute[], route: CompiledRoute, depth
     ) {
       continue;
     }
-    if (!other.segments.every((segment, i) => fits(route.segments[i]!, segment))) {
+    if (!other.segments.every((segment, i) => isSubstitutable(route.segments[i]!, segment))) {
       continue;
     }
     const score = other.segments.reduce((count, segment) => (segment.literal === null ? count : count + 1), 0);
@@ -199,8 +199,8 @@ function collectParamNames(segments: readonly RouteSegmentPattern[]): string[] {
 function collectSteps(table: readonly CompiledRoute[], route: CompiledRoute): Step[] {
   const out: Step[] = [];
   for (let depth = 0; depth <= route.depth; depth += 1) {
-    const own = depth === route.depth;
-    const found = own ? route : ancestorAt(table, route, depth);
+    const isSelf = depth === route.depth;
+    const found = isSelf ? route : ancestorAt(table, route, depth);
     if (!found) {
       continue;
     }
@@ -223,7 +223,7 @@ function collectSteps(table: readonly CompiledRoute[], route: CompiledRoute): St
         source: found.entry.layoutLoader,
       });
     }
-    if (own && found.entry.component !== undefined) {
+    if (isSelf && found.entry.component !== undefined) {
       out.push({
         id: `page:${buildRouteKey(found.segments)}`,
         kind: 'page',
@@ -366,7 +366,7 @@ function fillPath(segments: readonly RouteSegmentPattern[], params: Readonly<Rec
 }
 
 /** Whether one pattern can stand where another does in the same chain: the same literal, or the same name (4). */
-function fits(outer: RouteSegmentPattern, inner: RouteSegmentPattern): boolean {
+function isSubstitutable(outer: RouteSegmentPattern, inner: RouteSegmentPattern): boolean {
   return inner.name === null ? inner.literal === outer.literal : inner.name === outer.name;
 }
 
@@ -399,7 +399,7 @@ export async function prerenderUrls(options: PrerenderOptions = {}): Promise<Pre
   const table = options.table ?? compileRoutes(options.routes ?? []);
   const found = new Set<string>();
   const skipped = new Set<string>();
-  const strict = options.missing === 'error';
+  const isStrict = options.missing === 'error';
 
   for (const route of table) {
     let branches: Branch[] = [START];
@@ -413,7 +413,7 @@ export async function prerenderUrls(options: PrerenderOptions = {}): Promise<Pre
     }
 
     for (const branch of branches) {
-      const url = settleBranch(route, branch, strict, skipped);
+      const url = settleBranch(route, branch, isStrict, skipped);
       if (url !== null) {
         found.add(url);
       }
@@ -443,7 +443,7 @@ async function readItems(list: Prerender, context: PrerenderContext, level: Step
  * A branch that never got a url and still has a parameter open is the case `prerender` was written to
  * answer: the route is kept out of the plan, and `missing` decides whether anyone is told about it.
  */
-function settleBranch(route: CompiledRoute, branch: Branch, strict: boolean, skipped: Set<string>): null | string {
+function settleBranch(route: CompiledRoute, branch: Branch, isStrict: boolean, skipped: Set<string>): null | string {
   if (branch.url !== null) {
     return branch.url;
   }
@@ -452,7 +452,7 @@ function settleBranch(route: CompiledRoute, branch: Branch, strict: boolean, ski
     return fillPath(route.segments, branch.params);
   }
   const key = buildRouteKey(route.segments);
-  if (strict) {
+  if (isStrict) {
     throw new MoteError('E_PRERENDER_PARAM', {
       detail: `"${left.join('", "')}" is bound by no prerender export${route.entry.file ? ` (${route.entry.file})` : ''}`,
       route: key,

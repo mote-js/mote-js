@@ -151,6 +151,8 @@ describe('атрибуты', () => {
   it('дубликат атрибута и неизвестное имя — ошибки', () => {
     expect(codes('<div a="1" a="2"></div>')).toContain('E_DUPLICATE_ATTRIBUTE');
     expect(codes('<div unknown-thing="1"></div>')).toContain('E_UNKNOWN_ATTRIBUTE');
+    // `nomodule` — булев атрибут spec, раньше его не было в таблице компилятора.
+    expect(codes('<script nomodule>x</script>')).toEqual([]);
   });
 
   it('camelCase-имя атрибута в разметке — ошибка компиляции', () => {

@@ -90,17 +90,17 @@ describe('runMiddleware', () => {
   });
 
   it('ответ middleware останавливает цепочку', async () => {
-    let reached = false;
+    let hasReached = false;
     const guard = defineMiddleware(async (ctx) =>
       ctx.cookies.get('session') ? undefined : new Response(null, { status: 401 }),
     );
     const block = defineMiddleware(async () => {
-      reached = true;
+      hasReached = true;
       return new Response(null, { status: 403 });
     });
     const out = await runMiddleware([guard, block], context({ cookies: createCookieJar(null).cookies }), ok);
     expect(out.status).toBe(401);
-    expect(reached).toBe(false);
+    expect(hasReached).toBe(false);
   });
 
   it('брошенный Response — тоже ответ', async () => {

@@ -121,15 +121,15 @@ describe('effect', () => {
 
   it('эффект, который пишет сам себе, останавливается ошибкой, а не зависанием', () => {
     const count = signal(0);
-    let looping = false;
+    let isLooping = false;
     const stop: Effect = effect(() => {
       const seen = count.get();
-      if (looping) {
+      if (isLooping) {
         count.set(seen + 1);
       }
     });
 
-    looping = true;
+    isLooping = true;
     expect(() => {
       count.set(count.get() + 1);
     }).toThrow(/E_EFFECT_LOOP/);

@@ -560,9 +560,9 @@ export function parseTemplate(source: string, options: ParseOptions = {}): Parse
 
   function addText(start: number, end: number): void {
     const parent = top();
-    const interpolated = isInterpolatedAt(parent);
+    const isInterpolated = isInterpolatedAt(parent);
     const last = parent.children[parent.children.length - 1];
-    if (last && last.kind === 'text' && last.end === start && last.interpolated === interpolated) {
+    if (last && last.kind === 'text' && last.end === start && last.interpolated === isInterpolated) {
       last.raw += source.slice(start, end);
       last.end = end;
       const scan = extractInterpolations(last.raw, last.start);
@@ -572,8 +572,8 @@ export function parseTemplate(source: string, options: ParseOptions = {}): Parse
       return;
     }
     const raw = source.slice(start, end);
-    const node: TemplateText = { end, interpolated, kind: 'text', parts: [], raw, start };
-    if (interpolated) {
+    const node: TemplateText = { end, interpolated: isInterpolated, kind: 'text', parts: [], raw, start };
+    if (isInterpolated) {
       const scan = extractInterpolations(raw, start);
       node.parts = scan.parts;
       reportInterpolationErrors(scan.errors);
@@ -636,7 +636,7 @@ export function parseTemplate(source: string, options: ParseOptions = {}): Parse
     };
   }
 
-  function openElement(tagBodyEnd: number, selfClosed: boolean): void {
+  function openElement(tagBodyEnd: number, isSelfClosed: boolean): void {
     if (!pending) {
       return;
     }
@@ -646,16 +646,16 @@ export function parseTemplate(source: string, options: ParseOptions = {}): Parse
     el.end = el.startTagEnd;
     el.attributes = pendingAttrs;
     el.isVoid = VOID_TAGS.has(el.lowerTag) && !el.isComponent;
-    el.selfClosed = selfClosed;
+    el.selfClosed = isSelfClosed;
     el.inForeignContext = FOREIGN_TAGS.has(el.lowerTag) || stack.some((frame) => frame.inForeignContext);
     pending = null;
     pendingAttrs = [];
 
     checkTagName(el);
-    checkAttributes(el, selfClosed);
+    checkAttributes(el, isSelfClosed);
     addNode(el);
 
-    if (selfClosed || el.isVoid) {
+    if (isSelfClosed || el.isVoid) {
       return;
     }
     stack.push(el);
@@ -744,8 +744,8 @@ export function parseTemplate(source: string, options: ParseOptions = {}): Parse
     );
   }
 
-  function checkAttributes(el: TemplateElement, selfClosed: boolean): void {
-    if (selfClosed && !el.isVoid && !el.inForeignContext) {
+  function checkAttributes(el: TemplateElement, isSelfClosed: boolean): void {
+    if (isSelfClosed && !el.isVoid && !el.inForeignContext) {
       report(
         'E_SELF_CLOSING_CONTAINER',
         el.start,
@@ -1008,8 +1008,8 @@ export function parseTemplate(source: string, options: ParseOptions = {}): Parse
       return;
     }
     for (const child of el.children) {
-      const inert = child.kind === 'comment' || (child.kind === 'text' && child.raw.trim() === '');
-      if (!inert) {
+      const isBlank = child.kind === 'comment' || (child.kind === 'text' && child.raw.trim() === '');
+      if (!isBlank) {
         report(
           'E_INVALID_DIRECTIVE',
           outlet.start,

@@ -15,7 +15,13 @@ the namespace in a rule id says which package owns the behaviour behind it.
 
 ## Rules
 
-- `mote/boolean-flag-naming` — boolean state is named `is*` / `has*`, never `show*` / `hide*`.
+- `mote/boolean-flag-naming` — a boolean predicate (a constant, or a callable returning boolean) reads as a
+  question (`is*`, `has*`, `can*`, `should*`, …), a flag may also mirror the native attribute it binds
+  (`checked`, `disabled`, `inert` — the whole HTML boolean-attribute list, which is why an `m-bind` key needs
+  no exemption); never `show*` / `hide*`. A declared type member belongs to the contract its callers
+  read and keeps the dictionary that names it — there only `show*` / `hide*` are banned — and a destructured
+  shorthand borrows that member's spelling, so it is checked the same way; an alias (`{ inline: isInline }`)
+  introduces an author name and takes the flag rule.
 - `mote/forbidden-filename-patterns` — filename globs to forbid, with an allow list on top; with
   `requiresModulePair` a `dir/tests/<name>.test.ts` also has to carry the name of a module that really sits
   in `dir` (or of the directory itself), so a rename does not leave an orphaned suite behind.

@@ -3,6 +3,34 @@
 All notable changes to `@mote-js/eslint-plugin` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.6.0] - 2026-12-25
+
+### Changed
+
+- `mote/boolean-flag-naming` accepts one vocabulary for a predicate name: a question verb — `is*`, `has*`,
+  `can*`, `could*`, `did*`, `do*`, `does*`, `had*`, `have*`, `may*`, `must*`, `should*`, `was*`, `were*`,
+  `will*`, `would*` — and, for a flag, the native attribute it mirrors. The lists that widened it are gone:
+  stative third-person verbs (`needsBinding`, `ownsData`, `fits`), bare state adjectives (`visible`,
+  `done`), prepositions (`inScope`) and participles (`disposed`). Nothing documented them — `agents/RULES.md`
+  named a narrower rule and the README narrower still — no test covered them, and the report text promised a
+  third set again, so a name could pass the linter while the convention called it wrong. A predicate asks a
+  question, and a question verb says it; the forms that fell out assert ownership or name a bare state
+  instead. Existing code surfaces findings and renames: `ownsData` → `hasData`, `disposed` → `isDisposed`.
+- `mote/boolean-flag-naming` checks a key in a destructuring pattern as the declared member it names, not as an
+  author's variable. The spelling comes from the field, whose prefix the platform dictionary owns, so only
+  `show*` / `hide*` are banned there. A shorthand (`{ codeSplitting }`) was reported twice — once as a key, once
+  as its value, the same identifier — and both times asked to rename a field its owner declares elsewhere; an
+  alias (`{ codeSplitting: isSplit }`) introduces a new name and still takes the flag rule.
+- `BOOLEAN_DOM_MIRROR_NAMES` carries the HTML boolean-attribute list whole — `allowfullscreen`, `default`,
+  `formnovalidate`, `inert`, `ismap`, `itemscope` and `playsinline` join the nineteen names already there. An
+  attribute name is a legal flag name wherever it stands, so a key of an `m-bind` map or of a `setAttribute`
+  dictionary passes by being what it is: the rule never recognises the directive and does not need to.
+- `BOOLEAN_SORT_ATTRIBUTE_PATTERN` keeps its shape (`is*` / `has*` / native attributes) — it answers another
+  question, which attribute names are boolean in a mote template. Its native side grew with the list above, so
+  a host template now sorts `inert`, `playsinline` and the rest among the boolean attributes, and
+  `mote/boolean-shorthand` reports a static `inert="true"` while a `{…}` binding stays untouched. Narrowing
+  that pattern moves attribute order silently, which is why it was left alone.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

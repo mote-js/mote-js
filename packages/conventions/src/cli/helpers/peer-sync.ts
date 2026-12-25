@@ -31,7 +31,7 @@ function checkPeerRanges(cwd: string): void {
   for (const [name, range] of Object.entries(pkg.peerDependencies ?? {})) {
     const version = pkg.dependencies?.[name] ?? pkg.devDependencies?.[name];
 
-    if (version !== undefined && !satisfiesRange(version, range)) {
+    if (version !== undefined && !isCoveredByRange(version, range)) {
       warn(`${name}: ${version} is outside the peer range "${range}"`);
     }
   }
@@ -57,23 +57,12 @@ function compareVersions(left: [number, number, number], right: [number, number,
 }
 
 /**
- * Splits a version into numeric components; a component the version does not carry counts as zero.
- * @param version Version to split.
- * @returns Major, minor and patch.
- */
-function parseVersion(version: string): [number, number, number] {
-  const [major = 0, minor = 0, patch = 0] = version.split('.').map((part) => Number.parseInt(part, 10) || 0);
-
-  return [major, minor, patch];
-}
-
-/**
  * Compares a version against a single clause of a range.
  * @param version Version as the manifest declares it.
  * @param clause One whitespace-separated token of the range.
- * @returns True when the version satisfies the clause.
+ * @returns True when the version is covered by the clause.
  */
-function satisfiesClause(version: string, clause: string): boolean {
+function isCoveredByClause(version: string, clause: string): boolean {
   const match = CLAUSE_RE.exec(clause);
 
   if (!match) {
@@ -111,7 +100,7 @@ function satisfiesClause(version: string, clause: string): boolean {
  * @param range Peer range as the manifest declares it.
  * @returns True when the version passes every clause of the range.
  */
-function satisfiesRange(version: string, range: string): boolean {
+function isCoveredByRange(version: string, range: string): boolean {
   const clauses = range
     .trim()
     .split(/\s+/)
@@ -121,7 +110,18 @@ function satisfiesRange(version: string, range: string): boolean {
     return true;
   }
 
-  return clauses.every((clause) => satisfiesClause(version, clause));
+  return clauses.every((clause) => isCoveredByClause(version, clause));
+}
+
+/**
+ * Splits a version into numeric components; a component the version does not carry counts as zero.
+ * @param version Version to split.
+ * @returns Major, minor and patch.
+ */
+function parseVersion(version: string): [number, number, number] {
+  const [major = 0, minor = 0, patch = 0] = version.split('.').map((part) => Number.parseInt(part, 10) || 0);
+
+  return [major, minor, patch];
 }
 
 /**

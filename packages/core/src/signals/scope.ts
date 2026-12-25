@@ -45,7 +45,7 @@ export function setActiveScope(scope: null | Scope): void {
 export class Scope implements Disposable {
   /** @internal */ callbacks: Cleanup[] = [];
   /** @internal */ readonly children = new Set<Disposable>();
-  /** @internal */ disposed = false;
+  /** @internal */ isDisposed = false;
   parent: null | Scope = null;
 
   /** @internal */
@@ -61,10 +61,10 @@ export class Scope implements Disposable {
 
   /** Idempotent: child computations first, then the scope's own callbacks. */
   dispose(): void {
-    if (this.disposed) {
+    if (this.isDisposed) {
       return;
     }
-    this.disposed = true;
+    this.isDisposed = true;
 
     const children = [...this.children];
     this.children.clear();
@@ -88,7 +88,7 @@ export class Scope implements Disposable {
    * registering a cleanup that can never fire is worse than running it right away.
    */
   onDispose(fn: Cleanup): void {
-    if (this.disposed) {
+    if (this.isDisposed) {
       fn();
       return;
     }
@@ -100,7 +100,7 @@ export class Scope implements Disposable {
    * `finally`, so an exception never leaves the context shifted.
    */
   run<T>(fn: (scope: Scope) => T): T {
-    if (this.disposed) {
+    if (this.isDisposed) {
       throw new MoteError('E_DISPOSED', { method: 'run' });
     }
     const prev = getActiveScope();

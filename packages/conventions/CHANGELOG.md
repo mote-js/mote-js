@@ -3,6 +3,43 @@
 All notable changes to `@mote-js/conventions` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.5.3] - 2026-12-25
+
+### Changed
+
+- `conventions setup-hooks [dir]` reads the repository before it writes to it. The command acts when the root
+  manifest lists `husky` among its `devDependencies` or when `.husky/` already exists, and reports a skip
+  otherwise; the three wiring steps now print only in a repository that had no hook at all, because a hook that
+  is already there means husky runs from `prepare` and repeating the instruction is noise. Both halves answer the
+  same caller — `scripts.prepare` fires on every install, and a command that scaffolded unconditionally would put
+  `.husky/pre-commit` into projects that never wired husky while repeating its advice on each of them. The
+  workspace's own `prepare` runs the command now, so a checkout holding the outdated `npx nano-staged` line is
+  converged on the next install instead of waiting for someone to notice that a green commit gate meant nothing.
+- The stack pins `@mote-js/eslint-plugin` 0.6.0, whose `mote/boolean-flag-naming` now accepts only the
+  question verbs the canon names (`BOOLEAN_QUESTION_VERB_WORDS`), and the peer floor moved to `>=0.6.0 <1`
+  with it: an older plugin enforces a vocabulary wider than the one `agents/RULES.md` documents, which is the
+  drift this release closes. A host adopting 0.5.3 sees findings on names that used to pass — a boolean
+  constant or a boolean-returning function called `disposed`, `ownsData`, `inScope` — and renames them to the
+  question form. The canon paragraph states the boundary that check always had: a declared type member keeps the
+  dictionary spelling its owner chose, the shorthand destructuring it borrows that spelling, and an alias is an
+  author name checked as a flag. The mirror side widened to the whole HTML boolean-attribute list, so a host
+  template sorts `inert`, `playsinline` and `itemscope` among the boolean attributes from now on, and
+  `mote/boolean-shorthand` reports a static `inert="true"` it used to let through.
+- The published `dependencies` moved to what the workspace actually runs. `markdownlint-cli2` 0.25.0 closes a
+  drift where the repository declared 0.25.0 at its root while `conventions md-lint` drove the 0.24.2 copy
+  beside it: the CLI resolves the tool from its own package, so the root pin never reached the run. A host
+  therefore sees the markdown rules it was already being tested against, and any new finding belongs to the
+  version its own lockfile had picked. `eslint-plugin-code-sort` 0.5.1 arrives with it, narrowing that plugin's
+  thrown-`Response` allowance to typed sources.
+- `conventions renew` refreshes the files derived from the installed copy — `AGENTS.md`, the pre-commit hook,
+  `.nvmrc`, `.vscode/` — when the install left a different `@mote-js/conventions` version under `node_modules`
+  than the pass started from, and reports a skip when the version did not move, because a needless pass would
+  touch files no change asked it to touch. The refresh spawns the newly installed CLI instead of calling its
+  own generators: a running process resolved its package root at startup, so the text it reads is that of the
+  version it began on. This closes a case a repository can sit in today: `prepare` carries the same commands,
+  but the package manager does not run it on every install, so a host could raise its pin and keep the previous
+  release's contract text in a tracked `AGENTS.md` with no diff to show for it.
+
 ## [0.5.2] - 2026-12-25
 
 ### Added

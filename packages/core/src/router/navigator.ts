@@ -277,7 +277,7 @@ export function createRouter(options: RouterOptions): Router {
   /** The query the loaded map answers to: params move per level, a query moves for the whole chain (8.5). */
   let dataQuery = '';
   const toDataUrl = options.dataUrl ?? markDataUrl;
-  let started = false;
+  let isStarted = false;
   let popListener: (() => void) | null = null;
 
   /** The params a map was taken for: one entry per level of the chain that was loaded (6). */
@@ -317,7 +317,7 @@ export function createRouter(options: RouterOptions): Router {
   }
 
   /** Whether any level of the chain takes its data from the server: a table of plain pages never asks (8.5). */
-  function ownsData(match: RouteMatch): boolean {
+  function hasData(match: RouteMatch): boolean {
     return match.levels.some((level) => level.server === true);
   }
 
@@ -376,7 +376,7 @@ export function createRouter(options: RouterOptions): Router {
    * server says now.
    */
   async function fetchData(match: RouteMatch, shouldRefetch = false): Promise<DataAnswer> {
-    if (options.fetch === false || !ownsData(match) || (!shouldRefetch && !isStaleFor(match))) {
+    if (options.fetch === false || !hasData(match) || (!shouldRefetch && !isStaleFor(match))) {
       return { kind: 'ready' };
     }
     let answer: Response;
@@ -411,15 +411,15 @@ export function createRouter(options: RouterOptions): Router {
    * route the client never loads still ends up as a real request. A navigation that does not finish — a chunk
    * that would not load, a page whose data did not arrive — ends the same way, by asking for the document.
    */
-  const handlesLink: LinkHandler = (href) => {
+  const shouldHandleLink: LinkHandler = (href) => {
     const target = resolveHref(href);
     if (target === null || !matchRoute(table, target)) {
       return false;
     }
     void navigateTo(target, {})
       .catch(() => false)
-      .then((done) => {
-        if (!done) {
+      .then((isDone) => {
+        if (!isDone) {
           win()?.location.assign(target);
         }
       });
@@ -467,7 +467,7 @@ export function createRouter(options: RouterOptions): Router {
     const fresh: (Live | undefined)[] = [];
     const head = levels[base]!;
     const instance = mount(holder, head.component, head.props, {
-      link: handlesLink,
+      link: shouldHandleLink,
       outlet: buildOutlet(base, levels, fresh),
       path: holder.getAttribute(HYDRATION_ATTR) ?? '',
       ...(state === undefined ? {} : { state }),
@@ -582,12 +582,12 @@ export function createRouter(options: RouterOptions): Router {
     if (!shouldScroll || nav.pop) {
       return;
     }
-    const same = isSameChain(previous, match);
-    if (same && match.hash !== '') {
+    const isSame = isSameChain(previous, match);
+    if (isSame && match.hash !== '') {
       view?.document.getElementById(decodeURIComponent(match.hash.slice(1)))?.scrollIntoView({ block: 'start' });
       return;
     }
-    if (nav.scroll === true || !same) {
+    if (nav.scroll === true || !isSame) {
       view?.scrollTo(0, 0);
     }
   }
@@ -646,10 +646,10 @@ export function createRouter(options: RouterOptions): Router {
     }
     void navigateTo(url, { pop: true })
       .catch(() => false)
-      .then((done) => {
+      .then((isDone) => {
         // The bar moved and the chain could not follow it: asking for the document is the only answer that does
         // not leave the reader looking at one page while the address names another (8.5).
-        if (!done) {
+        if (!isDone) {
           win()?.location.assign(url);
         }
       });
@@ -657,7 +657,7 @@ export function createRouter(options: RouterOptions): Router {
 
   const router: Router = {
     async hot(hotOptions: HotOptions = {}): Promise<boolean> {
-      if (!started || !container) {
+      if (!isStarted || !container) {
         return false;
       }
       if (hotOptions.routes) {
@@ -727,14 +727,14 @@ export function createRouter(options: RouterOptions): Router {
     },
 
     navigate(url, navOptions = {}) {
-      if (!started) {
+      if (!isStarted) {
         throw new MoteError('E_ROUTER_NOT_STARTED', { detail: 'call router.start() before navigating' });
       }
       return navigateTo(url, navOptions);
     },
 
     async refresh(navOptions: NavigateOptions = {}): Promise<boolean> {
-      if (!started || !container) {
+      if (!isStarted || !container) {
         return false;
       }
       const url = current?.url ?? readLocationUrl() ?? '/';
@@ -803,7 +803,7 @@ export function createRouter(options: RouterOptions): Router {
       const levels = await resolveLevels(match.levels, match.url, extrasFor({}, match));
       live = mountFrom(0, levels, container, startOptions.state);
       current = match;
-      started = true;
+      isStarted = true;
       active = router;
       applyHead(levels);
       if (options.listen !== false && popListener === null) {
@@ -822,7 +822,7 @@ export function createRouter(options: RouterOptions): Router {
       }
       live = [];
       current = null;
-      started = false;
+      isStarted = false;
       data = null;
       dataOwners = new Map();
       dataQuery = '';

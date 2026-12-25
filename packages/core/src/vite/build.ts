@@ -340,19 +340,19 @@ export function buildStyles(manifest: AppManifest, options: { inline?: boolean }
   const tags = (sheets: readonly StyleInput[]): StyleTag[] => {
     const out: StyleTag[] = [];
     const seen = new Set<string>();
-    const add = (file: string, url: string, css: null | string, inline: boolean): void => {
+    const add = (file: string, url: string, css: null | string, isInline: boolean): void => {
       if (seen.has(url)) {
         return;
       }
       seen.add(url);
-      out.push({ css, file, inline, url });
+      out.push({ css, file, inline: isInline, url });
     };
     for (const url of manifest.entryCss) {
       add(url, url, shouldInlineEntry ? manifest.text(url) : null, shouldInlineEntry);
     }
     for (const sheet of sheets) {
       const file = typeof sheet === 'string' ? sheet : sheet.file;
-      const critical = typeof sheet === 'object' && 'critical' in sheet ? sheet.critical : false;
+      const isCritical = typeof sheet === 'object' && 'critical' in sheet ? sheet.critical : false;
       const own = manifest.chunk(file);
       // A chunk of its own drags its sheets along with it; a chunk without one is either css that stands on
       // its own, or a page that emitted no sheet at all and rides on the entry's (7.4, 8).
@@ -365,7 +365,7 @@ export function buildStyles(manifest: AppManifest, options: { inline?: boolean }
         urls = manifest.entryCss;
       }
       for (const url of urls) {
-        add(file, url, critical ? manifest.text(url) : null, critical);
+        add(file, url, isCritical ? manifest.text(url) : null, isCritical);
       }
     }
     return out;

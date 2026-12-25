@@ -138,13 +138,13 @@ function escapeText(text: string): string {
  * markup is never rewritten beyond its own title.
  */
 function keepFirstTitle(pieces: readonly string[]): string[] {
-  let seen = false;
+  let hasSeen = false;
   return pieces.map((piece) =>
     piece.replaceAll(/<title[^>]*>[\s\S]*?<\/title>/gi, (match) => {
-      if (seen) {
+      if (hasSeen) {
         return '';
       }
-      seen = true;
+      hasSeen = true;
       return match;
     }),
   );
