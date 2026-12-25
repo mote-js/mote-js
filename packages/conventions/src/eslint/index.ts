@@ -1,4 +1,4 @@
-import { createRecommendedEslintStack } from './recommended-stack.js';
+import { createRecommendedEslintStack, createUntypedTailLayer } from './recommended-stack.js';
 
 import type { Linter } from 'eslint';
 
@@ -9,4 +9,4 @@ export function createRecommendedEslintConfig(options: StackOptions = {}): Linte
 }
 
 export type { MoteLintValues } from './mote-lint-values.js';
-export { createRecommendedEslintStack, createRecommendedEslintStack as createConventionsStack };
+export { createRecommendedEslintStack, createRecommendedEslintStack as createConventionsStack, createUntypedTailLayer };

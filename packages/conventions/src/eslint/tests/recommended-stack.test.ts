@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createRecommendedEslintStack } from '../recommended-stack.js';
+import { createRecommendedEslintStack, createUntypedTailLayer } from '../recommended-stack.js';
 
 const DECLARATION_SPACING_RULE = 'code-sort/declaration-spacing';
 const MODULE_ORDER_RULE = 'code-sort/module-order';
@@ -152,6 +152,44 @@ describe('createRecommendedEslintStack — exemption for documentation fences', 
     const fenceBlock = configs.find((entry) => entry.files?.includes('**/*.md/*.js'));
     expect(fenceBlock?.rules?.['mote/no-default-export']).toBe('off');
     expect(fenceBlock?.rules?.['no-restricted-syntax']).toBe('off');
+  });
+});
+
+describe('createRecommendedEslintStack — untyped tail layer', () => {
+  // Тип-правило на файле без `projectService` валит весь прогон ESLint, а не одну проверку: слой, который
+  // включил такое правило без `files`, обязан найти ниже ответный `off`. Хвостовой слой и есть тот ответ, и
+  // список глобов принадлежит стеку — иначе хост переписывает его руками и разъезжается с тип-слоем.
+  const findTypedBlock = (configs: ReturnType<typeof createRecommendedEslintStack>) =>
+    configs.find(
+      (entry) =>
+        (entry.languageOptions?.parserOptions as undefined | { projectService?: boolean })?.projectService === true,
+    );
+
+  it('снимает тип-правила на каждом глобе, который тип-слой вычёркивает из projectService', () => {
+    const typedIgnores = findTypedBlock(createRecommendedEslintStack())?.ignores ?? [];
+    const tailFiles = createUntypedTailLayer().files ?? [];
+    expect(tailFiles).toEqual(expect.arrayContaining(typedIgnores));
+  });
+
+  it('глушит @typescript-eslint/only-throw-error на config-файле, на **/*.d.ts и на фенсе', () => {
+    const tail = createUntypedTailLayer();
+    expect(tail.files).toContain('**/*.config.js');
+    expect(tail.files).toContain('**/*.d.ts');
+    // `README.md/0_0.js` — виртуальный путь, которого ни один проект не резолвит.
+    expect(tail.files).toContain('**/*.md/**');
+    expect(tail.rules?.['@typescript-eslint/only-throw-error']).toBe('off');
+  });
+
+  it('extraGlobs дополняют список, не затирая канонический', () => {
+    const tail = createUntypedTailLayer(['**/scripts/**/*.mjs']);
+    expect(tail.files).toEqual(expect.arrayContaining(['**/*.config.js', '**/scripts/**/*.mjs']));
+  });
+
+  it('стек заканчивается слоем, где only-throw-error выключен, — чужие слои хост кладёт поверх него', () => {
+    const configs = createRecommendedEslintStack();
+    const last = configs.findLast((entry) => entry.rules?.['@typescript-eslint/only-throw-error'] !== undefined);
+    expect(last?.rules?.['@typescript-eslint/only-throw-error']).toBe('off');
+    expect(last?.files).toContain('**/*.config.js');
   });
 });
 

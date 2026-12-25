@@ -5,7 +5,7 @@
 // Игноры тоже берёт стек — он читает `.gitignore`, поэтому `dist/`, `site/`, `node_modules/` и `tmp/`
 // здесь не перечислены: что Git не отслеживает, то линтер не видит. Минифицированные ассеты стек
 // вычёркивает сам, их-то репозиторий как раз отслеживает.
-import { createRecommendedEslintStack } from '@mote-js/conventions/eslint';
+import { createRecommendedEslintStack, createUntypedTailLayer } from '@mote-js/conventions/eslint';
 import { createMoteJsEslintStack } from 'eslint-plugin-code-sort/mote-js';
 
 /** @type {import('eslint').Linter.Config[]} */
@@ -16,31 +16,18 @@ export default [
   ...createRecommendedEslintStack({
     capabilities: { hygiene: 'recommended' },
     messagesLocale: 'ru',
-    rules: {
-      // Словарь ответов рамки — это `Response`: редирект, 401 и 404 loader бросает тем же объектом, который
-      // вернул бы (server/handler.ts). `only-throw-error` ждёт Error и спотыкается об этот контракт; здесь он
-      // объявлен руками, потому что корневой пин ниже держит слой, который ещё не берёт это на себя.
-      '@typescript-eslint/only-throw-error': ['error', { allow: ['Response'] }],
-    },
   }),
 
   // mote-js-слой сортировщика: парсер mote-js-шаблонов и порядок атрибутов (`class` → valued → boolean →
-  // `data-*` → `m-*` → события) плюс реактивная ступень лестницы компонентных скриптов. Глобы намеренно
-  // широкие — dogfooding накрывает и cookbook. `scriptFiles`/`templateFiles` названы явно, а не свёрнуты в
-  // `include: '.'`: этот вариант приносит релиз сортировщика, который публикуется через CI репозитория, так
-  // что первая волна держит `eslint-plugin-code-sort` на уже опубликованной версии.
-  ...createMoteJsEslintStack({
-    scriptFiles: ['**/*.client.ts'],
-    templateFiles: ['**/*.html'],
-  }),
+  // `data-*` → `m-*` → события) плюс реактивная ступень лестницы компонентных скриптов. Глобы широкие —
+  // dogfooding накрывает и cookbook, и `packages/*/src`, — поэтому `include: '.'` открывает их от корня
+  // репозитория; тот же слой разрешает брошенный `Response` и выдаёт default-экспорт модулю компонента
+  // через `ignore` правила `mote/no-default-export`, так что повторять их руками здесь не нужно.
+  ...createMoteJsEslintStack({ include: '.' }),
 
-  // Модуль компонента — объект по конвенции `export default { props, … }` (1.8), поэтому снимается именно
-  // запрет default-экспорта, а не весь `no-restricted-syntax`: два остальных его запрета — inline
-  // `export const` и стрелка на верхнем уровне — в этих файлах должны продолжать действовать.
-  {
-    files: ['**/*.client.ts'],
-    rules: {
-      'mote/no-default-export': 'off',
-    },
-  },
+  // Замыкает стек слой без тип-правил: чужой слой вправе назвать тип-правило без `files`, а
+  // `eslint.config.js` читается без `projectService` — тип-правило на таком файле валит весь прогон
+  // (`Error while loading rule …`), а не одну проверку. В flat config побеждает последний совпавший блок,
+  // поэтому порядок и обязателен: свои исключения хост добавляет до этой строки.
+  createUntypedTailLayer(),
 ];

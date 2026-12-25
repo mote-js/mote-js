@@ -11,10 +11,10 @@ Subcommands:
   lint           ESLint, Stylelint, Markdown, Biome, paths, typecheck
   publish        Preview the publish gate: what the next push ships, local specs refused
   renew          Refresh dependencies and tooling pins
-  md-lint        Markdownlint only
+  md-lint        Markdownlint only; named paths narrow the pass to them
   path-lint      Module specifier resolution only
   setup-agents   Merge agents/RULES.md into AGENTS.md
-  setup-hooks    Scaffold husky pre-commit + nano-staged config
+  setup-hooks    Scaffold or converge the husky pre-commit hook + nano-staged config
   setup-nvmrc    Write the shared Node pin into the host .nvmrc
   setup-vscode   Converge .vscode settings and extension recommendations onto the shared layer
 `);
@@ -37,14 +37,21 @@ if (subcommand === 'build-pages') {
   // Аргументы передаются вызовом, а не через `process.argv`: `md-lint.ts` — модуль, который сборка
   // кладёт в тот же `dist/cli.js`, и его самостоятельный запуск сработал бы на каждом подкоманде.
   const { lintMarkdown } = await import('./md-lint.js');
-  process.exitCode = await lintMarkdown({ directory: process.cwd(), extraArgs: rest });
+  // Позиционные аргументы — пути хука: с ними проход берёт ровно staged-файлы. Без этого `--fix` в хуке
+  // правил бы и те markdown-файлы, которые в коммит не попадали.
+  const files = rest.filter((arg) => !arg.startsWith('-') && !arg.startsWith('#'));
+  const flags = rest.filter((arg) => arg.startsWith('-') || arg.startsWith('#'));
+  process.exitCode = await lintMarkdown({ directory: process.cwd(), extraArgs: flags, files });
 } else if (subcommand === 'path-lint') {
   const { lintModulePaths } = await import('./paths-lint.js');
   process.exitCode = await lintModulePaths({ directory: rest[0] ? resolve(rest[0]) : process.cwd() });
 } else if (subcommand === 'setup-agents') {
   await import('./setup-agents.js');
 } else if (subcommand === 'setup-hooks') {
-  await import('./setup-hooks.js');
+  // Тот же облик, что у `setup-vscode`: модуль-export возвращает код, а каталог принимает аргументом,
+  // чтобы команда сводила хук хоста, который проверяют из соседнего репозитория или из песочницы.
+  const { setupHooks } = await import('./setup-hooks.js');
+  process.exitCode = setupHooks({ directory: rest[0] ? resolve(rest[0]) : process.cwd() });
 } else if (subcommand === 'setup-nvmrc') {
   await import('./setup-nvmrc.js');
 } else if (subcommand === 'setup-vscode') {

@@ -12,6 +12,8 @@ import { findPackageRoot } from './helpers/package-root.js';
 type LintMarkdownOptions = {
   directory: string;
   extraArgs?: string[];
+  /** Paths to lint instead of the tree: a hook fixes the files its commit carries and nothing else. */
+  files?: string[];
 };
 
 /** The one property of a markdownlint-cli2 options file this wrapper reads. */
@@ -37,18 +39,14 @@ function readShippedIgnores(): string[] {
 }
 
 /**
- * Runs markdownlint-cli2 over the repository. The shipped config is the base; a host
- * `.markdownlint-cli2.jsonc` needs no wiring here, the tool discovers it and overrides rule by rule.
- * This module never starts the pass itself: the CLI bundles it into `dist/cli.js`, where `import.meta.main`
- * answers for the whole bundle rather than for the module, so a self-run here would fire on every
- * subcommand that imports the helper — `lint` above all, and it would fire before ESLint had a chance to
- * rewrite a fence. The `md-lint` subcommand calls this function from `entry.ts` instead.
- * @param options Repository to lint and extra CLI arguments.
- * @returns The process exit code markdownlint would have reported.
+ * Assembles the markdownlint-cli2 argv: the file list first, then the negations, then the config and the
+ * caller's flags, so a flag never reads as a glob and a glob never lands after an option value.
+ * @param options Explicit paths and extra CLI arguments.
+ * @returns One entry per glob, negation, flag and value.
  */
-function lintMarkdown({ directory, extraArgs = [] }: LintMarkdownOptions): Promise<number> {
-  const argv = [
-    '**/*.md',
+function buildMarkdownArgv({ extraArgs, files }: { extraArgs: string[]; files: string[] }): string[] {
+  return [
+    ...(files.length > 0 ? files : ['**/*.md']),
     '#node_modules',
     '#packages/**/node_modules',
     ...readShippedIgnores(),
@@ -56,13 +54,25 @@ function lintMarkdown({ directory, extraArgs = [] }: LintMarkdownOptions): Promi
     shippedConfig,
     ...extraArgs,
   ];
+}
 
+/**
+ * Runs markdownlint-cli2 over the repository. The shipped config is the base; a host
+ * `.markdownlint-cli2.jsonc` needs no wiring here, the tool discovers it and overrides rule by rule.
+ * This module never starts the pass itself: the CLI bundles it into `dist/cli.js`, where `import.meta.main`
+ * answers for the whole bundle rather than for the module, so a self-run here would fire on every
+ * subcommand that imports the helper — `lint` above all, and it would fire before ESLint had a chance to
+ * rewrite a fence. The `md-lint` subcommand calls this function from `entry.ts` instead.
+ * @param options Repository to lint, the paths to restrict the pass to and extra CLI arguments.
+ * @returns The process exit code markdownlint would have reported.
+ */
+function lintMarkdown({ directory, extraArgs = [], files = [] }: LintMarkdownOptions): Promise<number> {
   return main({
-    argv,
+    argv: buildMarkdownArgv({ extraArgs, files }),
     directory,
     logError: error,
     logMessage: log,
   });
 }
 
-export { lintMarkdown };
+export { buildMarkdownArgv, lintMarkdown };

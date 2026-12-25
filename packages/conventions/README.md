@@ -16,7 +16,9 @@ The stack registers the sorter plugin itself, so a config written against it doe
 import `eslint-plugin-code-sort` separately. The mote-js layer is the exception: a host spreads
 `createMoteJsEslintStack()` from the sorter's `./mote-js` subpath on top of this stack — it brings the
 mote-js template parser, the template attribute order and the reactive rung of component scripts —
-and declares `eslint-plugin-code-sort` as a direct dependency when it does.
+and declares `eslint-plugin-code-sort` as a direct dependency when it does. A foreign layer of that
+kind may also name a type-aware rule with no `files`, so the host closes the array with
+`createUntypedTailLayer()` (see below).
 
 Template linting lives in the stack itself: the `hasTemplateAttributeRules` capability (on by
 default) layers the mote-js template parser from `@mote-js/eslint-plugin` over `**/*.html` and runs
@@ -29,7 +31,7 @@ written `="true"` or `=""` is reported with a fix to the bare form. A host opts 
 
 | Subpath | Gives |
 | --- | --- |
-| `./eslint` | `createRecommendedEslintStack()` — the whole ESLint layer: the ignores read from the host `.gitignore`, core, `typescript-eslint`, `jsdoc`, `perfectionist`, `unicorn`, `unused-imports`, plus the `mote/*` and `code-sort/*` rules |
+| `./eslint` | `createRecommendedEslintStack()` — the whole ESLint layer: the ignores read from the host `.gitignore`, core, `typescript-eslint`, `jsdoc`, `perfectionist`, `unicorn`, `unused-imports`, plus the `mote/*` and `code-sort/*` rules — and `createUntypedTailLayer()`, the type-aware off-switch for the files the stack reads without a project |
 | `./stylelint` | `createToolingStylelintConfig()` — the `mote-css/*` rules over the standard and property-order presets |
 | `./postcss` | the PostCSS plugin set the stylesheets assume |
 | `./biome` | the shared `biome.json` base (formatter and assist only) |
@@ -150,6 +152,16 @@ export default {
 };
 ```
 
+The preset carries an entry per file kind `conventions lint` reads: scripts go to ESLint and Biome, CSS to
+Stylelint and Biome, markup, JSON/JSONC and YAML to Biome alone, Markdown to Markdownlint. Two entries name a
+guard rather than a bare binary. Biome takes `--no-errors-on-unmatched`: it skips lockfiles by name and exits
+with an error when an explicitly passed list leaves nothing processed, so a commit holding only
+`package-lock.json` would otherwise fail the hook over a file the stack never reads. Markdown goes through
+`conventions md-lint`, not `markdownlint-cli2` — the shipped baseline (`--config`, plus the `ignores` that spare
+`agents/RULES.md`) lives in the subcommand, and a bare call would lint with upstream defaults, MD013 included,
+and reject this repository's own README. The subcommand reads the paths the hook appends as its whole file list,
+so `--fix` touches the staged documents and nothing the commit does not carry.
+
 `values` only forwards what a rule declares as its own option; nothing reaches a rule through
 `settings`.
 
@@ -167,6 +179,16 @@ A missing file adds no block, which is what lets a package nested in a workspace
 repository root. Linted sources stay linted: `bin/`, `eslint.config.js` and `nano-staged.js` are ordinary
 files of the repository, and the stack only drops *type-aware* rules for the plain-JS ones.
 
+Those files run under Node with no `tsc` project, so `projectService` is never switched on for them, and a
+type-aware rule reaching one aborts the whole run — `Error while loading rule … requires type information`
+kills the gate rather than one file. The same holds for the virtual path behind a Markdown code fence
+(`README.md/0_0.js`), which no project resolves either. The stack therefore ends with
+`createUntypedTailLayer()`, and a host that spreads a foreign layer after it repeats that call last: flat
+config lets the final matching block win, which is exactly why the ordering matters. The list of globs
+belongs to the stack, so the layer a host writes and the layer the stack skips cannot name different files;
+`createUntypedTailLayer(['scripts/**/*.mjs'])` adds a path the repository owns and the convention does not
+name.
+
 Markdownlint takes the same source of truth on its own: `markdownlint-cli2` has a native `gitignore`
 option and the shipped baseline turns it on, so a host needs no `.markdownlint-cli2.jsonc` at all unless
 it changes a rule. The baseline's own `ignores` list holds only tracked fragments — `agents/RULES.md` is
@@ -180,12 +202,12 @@ The package installs a `conventions` binary:
 | --- | --- |
 | `conventions build-pages [--description <text>] [--out <dir>] [--theme <name>] [--title <text>]` | GitHub Pages source into `site/`, front matter from the manifest's `site` block |
 | `conventions lint [--fix]` | ESLint, Stylelint, Markdownlint, Biome, the module-path pass and the typecheck over the repository |
-| `conventions md-lint` | Markdownlint alone |
+| `conventions md-lint [files…]` | Markdownlint alone; named paths replace the tree glob |
 | `conventions path-lint [dir]` | relative module specifiers only: each one has to resolve on disk |
 | `conventions publish [--dry-run]` | previews the publish gate: what the next push ships, local dependency specs refused |
 | `conventions renew [--actions]` | dependency versions and tool pins; `--actions` adds `uses:` pins in `.github/workflows` |
 | `conventions setup-agents` | merges `agents/RULES.md` into the host repo's `AGENTS.md` |
-| `conventions setup-hooks` | scaffolds the husky pre-commit hook and the `nano-staged` config |
+| `conventions setup-hooks [dir]` | scaffolds or converges the husky pre-commit hook and the `nano-staged` config |
 | `conventions setup-nvmrc` | writes the shared Node pin into the host's `.nvmrc` and reports an `engines.node` that asks for another major |
 | `conventions setup-vscode [dir]` | converges `.vscode/settings.json` and `.vscode/extensions.json` onto the shared editor layer, keeping the host's own keys, then formats the files through the host's Biome |
 
@@ -219,6 +241,16 @@ the push.
 Update the package itself before running `renew` (`npm install -D @mote-js/conventions@latest`):
 the command executes the installed CLI, so an outdated install drives the pass with whatever
 behavior that older version shipped.
+
+`setup-hooks [dir]` converges a hook an earlier release scaffolded rather than skipping any file that
+already exists: a repository holding the generated `npx nano-staged` line gets the bare `nano-staged`,
+while a host-authored body — an extra task, a manager-specific wrapper — stays exactly as the repository
+wrote it, which is what makes the command safe to wire into `prepare`. The bare name is the part that
+carries the gate. Git runs hooks from the top of the worktree and the husky stub prepends
+`node_modules/.bin` to `PATH`, so the hook names a binary the root manifest installs, while a wrapper that
+resolves the package through its own lookup can return success without ever starting the linters — a green
+gate over an unlinted commit. Hence `nano-staged` and `husky` belong in the root `devDependencies` of a
+workspace, not on one package: a nested install puts its bin in that package's folder only.
 
 ## License
 

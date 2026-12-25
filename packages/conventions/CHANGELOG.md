@@ -3,6 +3,60 @@
 All notable changes to `@mote-js/conventions` are documented here. The format follows Keep a Changelog,
 and the versions follow Semantic Versioning.
 
+## [0.5.2] - 2026-12-25
+
+### Added
+
+- `conventions setup-hooks [dir]` converges another repository, the way `setup-vscode` and `path-lint` take a
+  directory. The module exports `setupHooks({ directory })` rather than executing on import, so the behavior a
+  host depends on — the scaffold, the convergence of an older generated hook, the host-authored hook left
+  alone — is covered by a suite instead of by a commit that passes quietly.
+- `NANO_STAGED_PRESET` covers every file kind `conventions lint` reads: markup, JSONC and YAML join the Biome
+  globs, and Markdown gets an entry of its own. It runs through `conventions md-lint` rather than
+  `markdownlint-cli2`, because that is where the shipped baseline lives — a bare call takes upstream defaults,
+  MD013 included, and would reject the long lines this repository's own README is written with. `md-lint` now
+  takes the paths the hook appends too: named files replace the `**/*.md` glob, so `--fix` reaches the staged
+  documents and cannot rewrite a file the commit never carried.
+- `./eslint` exports `createUntypedTailLayer(extraGlobs?)` — the block that switches the type-aware rules off for
+  the files the stack reads without a `tsconfig` project (`**/*.config.*`, `**/bin/**/*.js`, `nano-staged.js`,
+  `**/*.d.ts`) and for the virtual path a Markdown fence produces (`**/*.md/**`) — and the stack ends with it. A host
+  that spreads a foreign layer after the stack repeats that call last: flat config lets the final matching block win,
+  and ESLint aborts the *whole* run rather than one file once a rule needing type information reaches a file with no
+  parser services (`Error while loading rule … requires type information`). `extraGlobs` adds a path the repository
+  owns and the convention does not name. The block's glob list covers the one the typed layer excludes from
+  `projectService`, and the separate `**/*.d.ts` block folds into it, so the two halves cannot drift apart.
+
+### Changed
+
+- `eslint-plugin-code-sort` is pinned at 0.5.0. The composer registers the plugin that every `code-sort/*` rule of
+  the framework layers resolves against, so a copy behind the host's own pin means two engines and two message
+  vocabularies under one namespace. 0.5.0 is also the release whose `createMoteJsEslintStack()` takes a single
+  `include` in place of the `scriptFiles`/`templateFiles` pair and states the thrown `Response` and the component
+  `export default` inside its own layer, which is what lets a host config stop restating both.
+- The `@mote-js/eslint-plugin` peer narrows from `*` to `>=0.5.0 <1`. A wildcard peer is satisfied by any copy in
+  the tree, including the one an older dependency brings with it, and the version before 0.5.0 has no
+  `no-default-export` rule to register — the host then loses the whole `mote/*` layer while the configuration
+  loads (`Could not find "no-default-export" in plugin "mote"`), and every other finding of the run stays hidden
+  behind that one error. The floor names the release the stack's rules were written against.
+
+### Fixed
+
+- `conventions setup-hooks` scaffolds the pre-commit body as `nano-staged`, not `npx nano-staged`. The husky
+  stub puts `node_modules/.bin` at the front of `PATH` before it runs the file, so the bare name reaches the
+  installed bin, while `npx` resolves the package through its own lookup first and, when that lookup misses,
+  returns code 0 with an empty output without starting the process — the hook reports a green gate and the
+  commit lands unlinted. A wrapper cannot gate anything once it fabricates the exit code: that success is
+  indistinguishable from the tool having run and found nothing.
+- The command rewrites a `.husky/pre-commit` it generated itself, and only that one. Writing the hook on
+  absence alone left every host that had ever run the command pinned to the broken line, since the file was
+  present by definition. The call line is what gets recognised, so a comment the repository put above it
+  survives the convergence, while a hook carrying a second task — an extra command, a manager-specific
+  wrapper — stays exactly as the repository wrote it: the command never guesses what a foreign task means.
+- The preset's Biome entries pass `--no-errors-on-unmatched`. Biome skips lockfiles by name and answers with an
+  error once an explicitly passed list leaves nothing processed, so a commit carrying only `package-lock.json`
+  failed the hook over a file the stack deliberately never reads. A real formatting diff still blocks the
+  commit, and the tree-wide pass in `conventions lint` keeps its strict exit code.
+
 ## [0.5.1] - 2026-12-25
 
 ### Added

@@ -54,7 +54,31 @@ type RecommendedEslintStackOptions = {
  */
 type StackPlugin = NonNullable<Linter.Config['plugins']>[string];
 
-export function createRecommendedEslintStack(options: RecommendedEslintStackOptions = {}): Linter.Config[] {
+/**
+ * Files the stack lints without a TypeScript project: a config or a build script runs under Node, outside
+ * any `tsc` include, so `projectService` is never switched on for them. The typed layer drops these globs and
+ * {@link createUntypedTailLayer} switches the type-aware rules off for them together with
+ * {@link UNTYPED_MD_GLOBS} — one source for both halves, so a file can never end up typed by one layer and
+ * untyped by the other, which is what makes ESLint abort the whole run rather than one file.
+ */
+const UNTYPED_JS_GLOBS = [
+  '**/*.config.js',
+  '**/*.config.mjs',
+  '**/*.config.ts',
+  '**/*.d.ts',
+  '**/bin/**/*.js',
+  '**/bin/**/*.mjs',
+  '**/nano-staged.js',
+];
+
+/**
+ * The virtual paths a Markdown code fence produces (`README.md/0_0.js`). No `tsconfig` resolves them, so the
+ * same rule that crashes on a config file crashes on a documentation sample — and the sample is the one a
+ * consumer repo cannot fix by adding the file to its project.
+ */
+const UNTYPED_MD_GLOBS = ['**/*.md/**'];
+
+function createRecommendedEslintStack(options: RecommendedEslintStackOptions = {}): Linter.Config[] {
   const isCI =
     options.isCI ??
     (process.env.CI === 'true' ||
@@ -213,15 +237,7 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
       files: ['**/*.ts', '**/*.js', '**/*.mjs'],
       // Build scripts and config files run under Node without a `tsc` project: type-aware linting
       // has nothing to ask them, so the project service is not enabled for them at all.
-      ignores: [
-        '**/*.config.ts',
-        '**/*.config.js',
-        '**/*.config.mjs',
-        '**/*.d.ts',
-        '**/bin/**/*.js',
-        '**/bin/**/*.mjs',
-        '**/nano-staged.js',
-      ],
+      ignores: [...UNTYPED_JS_GLOBS],
       languageOptions: {
         parserOptions: {
           projectService: true,
@@ -322,17 +338,7 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
       },
     },
 
-    {
-      files: [
-        '**/*.config.js',
-        '**/*.config.ts',
-        '**/bin/**/*.js',
-        '**/bin/**/*.mjs',
-        '**/nano-staged.js',
-        'vite.config.ts',
-      ],
-      ...ts.configs.disableTypeChecked,
-    },
+    createUntypedTailLayer(),
 
     {
       // Один каталог тестов по конвенции — `tests/` рядом с модулем; `__tests__` в стек не входит.
@@ -365,14 +371,20 @@ export function createRecommendedEslintStack(options: RecommendedEslintStackOpti
         'unicorn/consistent-function-scoping': 'off',
       },
     },
-
-    {
-      files: ['**/*.d.ts'],
-      ...ts.configs.disableTypeChecked,
-    },
   ];
 
   return replaceRegisteredPlugins(configs, options.plugins ?? {});
+}
+
+/**
+ * The tail layer of a stack: type-aware rules off for every file the composer reads without a project.
+ * A host spreads it last, after any foreign layer, because flat config lets the final matching block win —
+ * a typed rule re-enabled further down would otherwise reach a file with no parser services and take the
+ * entire run down with `Error while loading rule …`. `extraGlobs` adds paths the host owns and the
+ * convention does not name (a script that runs outside the `tsconfig` include, for instance).
+ */
+function createUntypedTailLayer(extraGlobs: string[] = []): Linter.Config {
+  return { ...ts.configs.disableTypeChecked, files: [...UNTYPED_JS_GLOBS, ...UNTYPED_MD_GLOBS, ...extraGlobs] };
 }
 
 /**
@@ -436,3 +448,5 @@ function resolveGitignoreConfigs(gitignore: boolean | string | undefined): Linte
   const gitignorePath = typeof gitignore === 'string' ? resolve(gitignore) : resolve(process.cwd(), '.gitignore');
   return existsSync(gitignorePath) ? [gitignoreConfig(gitignorePath)] : [];
 }
+
+export { createRecommendedEslintStack, createUntypedTailLayer };
